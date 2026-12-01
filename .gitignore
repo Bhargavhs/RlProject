@@ -1,0 +1,35 @@
+# ---- local machine config ----
+paths.env
+
+# ---- not part of the repo ----
+CORE4D-Instructions/
+*.pdf
+data/
+
+# ---- processing_ws: keep code + docs only (outputs, captures, masks, renders stay local) ----
+processing_ws/**
+!processing_ws/**/
+!processing_ws/**/*.py
+!processing_ws/**/*.sh
+!processing_ws/**/*.md
+!processing_ws/**/*.yaml.in
+# per-session timing / take-split metadata (small, needed to re-export)
+!processing_ws/**/work/*.json
+processing_ws/**/.venv*/
+processing_ws/**/__pycache__/
+processing_ws/**/orig_scripts/
+processing_ws/**/raw/
+# MaMMA presets are generated from *.yaml.in by setup.sh
+processing_ws/**/*.yaml
+
+# ---- generic ----
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.npz
+*.npy
+*.pt
+*.pkl
+*.mp4
+*.avi
+*.log

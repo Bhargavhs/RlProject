@@ -1,0 +1,19 @@
+[submodule "GMR"]
+	path = GMR
+	url = https://github.com/YanjieZe/GMR.git
+[submodule "mamma"]
+	path = mamma
+	url = https://github.com/cuevhv/mamma.git
+[submodule "supermimic"]
+	path = supermimic
+	url = https://github.com/HybridRobotics/supermimic.git
+[submodule "mjlab_research"]
+	path = mjlab_research
+	url = https://github.com/HybridRobotics/mjlab_research.git
+[submodule "BitCodeTimeSync"]
+	path = BitCodeTimeSync
+	url = https://github.com/UCR-CISL/BitCodeTimeSync.git
+[submodule "supermimic-multi"]
+	path = supermimic-multi
+	url = https://github.com/UCR-CISL/supermimic-multi.git
+	branch = box-lift-hoi

@@ -1,0 +1,90 @@
+cameras:
+  cam_1:
+    camera_model: pinhole
+    distortion_model: radtan
+    intrinsics:
+    - 534.8950798839207
+    - 534.7930552265211
+    - 635.3987972554085
+    - 390.82824267278255
+    distortion_coeffs:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    resolution:
+    - 1280
+    - 720
+    translation:
+    - 1.8570589879712605
+    - -1.6819029651157895
+    - 1.3376061146904559
+    rotation_quaternion:
+    - -0.5271129889867561
+    - 0.7398202832535326
+    - 0.33006402337759116
+    - -0.256662396544386
+  cam_2:
+    camera_model: pinhole
+    distortion_model: radtan
+    intrinsics:
+    - 537.3990661202447
+    - 536.7743009943201
+    - 670.990645752474
+    - 394.86878405365155
+    distortion_coeffs:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    resolution:
+    - 1280
+    - 720
+    translation:
+    - -0.13439756497110333
+    - 2.2328854772679683
+    - 1.5214286742829544
+    rotation_quaternion:
+    - 0.008978470352651027
+    - -0.017691891704482782
+    - 0.7946600808114547
+    - -0.6067303684527221
+  cam_3:
+    camera_model: pinhole
+    distortion_model: radtan
+    intrinsics:
+    - 535.289812239801
+    - 534.9896889278671
+    - 700.8921693551531
+    - 365.1620073824396
+    distortion_coeffs:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    resolution:
+    - 1280
+    - 720
+    translation:
+    - -1.8064262759054368
+    - -1.4487605766599039
+    - 1.534586870973592
+    rotation_quaternion:
+    - -0.57198253950403
+    - 0.7240065229061556
+    - -0.31637096871917875
+    - 0.22036319893200776
+metadata:
+  source: multiagent-data-processing/processing/extrinsics_26-7-8_T_world_cam.npz
+  world: 'mocap world rotated Y-up -> Z-up: (x,y,z)->(x,-z,y), meters'
+  note: cam_1 includes rotfix rotvec deg (-13.5,-49.14,-0.35); videos already undistorted
+  ba_refinement:
+    source_calib: @RLP_ROOT@/mamma/configs/examples/calib/multiagent_26_7_8.yaml
+    ma_2d:
+    - @RLP_ROOT@/mamma/output/ma_2d/idfix/multiagent_26_7_8/take_01
+    median_reproj_px:
+    - 7.041504096089807
+    - 1.7311241623515392
+    t_sigma: 0.02
+    floor_weight: 0.0
+    fix_translation: false

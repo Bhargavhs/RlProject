@@ -1,0 +1,90 @@
+cameras:
+  cam_1:
+    camera_model: pinhole
+    distortion_model: radtan
+    intrinsics:
+    - 534.8950798839207
+    - 534.7930552265211
+    - 635.3987972554085
+    - 390.82824267278255
+    distortion_coeffs:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    resolution:
+    - 1280
+    - 720
+    translation:
+    - 1.8635275715557147
+    - -1.6772856478859686
+    - 1.3373599686040438
+    rotation_quaternion:
+    - -0.5256884540394928
+    - 0.7394216463196399
+    - 0.33142479426221017
+    - -0.25896888614614105
+  cam_2:
+    camera_model: pinhole
+    distortion_model: radtan
+    intrinsics:
+    - 537.3990661202447
+    - 536.7743009943201
+    - 670.990645752474
+    - 394.86878405365155
+    distortion_coeffs:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    resolution:
+    - 1280
+    - 720
+    translation:
+    - -0.13233250926005238
+    - 2.2261005340910356
+    - 1.5212174240429641
+    rotation_quaternion:
+    - 0.007244176980488409
+    - -0.019145903738642694
+    - 0.7948405702791871
+    - -0.6064729376552284
+  cam_3:
+    camera_model: pinhole
+    distortion_model: radtan
+    intrinsics:
+    - 535.289812239801
+    - 534.9896889278671
+    - 700.8921693551531
+    - 365.1620073824396
+    distortion_coeffs:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    resolution:
+    - 1280
+    - 720
+    translation:
+    - -1.8149570229308813
+    - -1.4465914867558325
+    - 1.535077867320729
+    rotation_quaternion:
+    - -0.570265758704461
+    - 0.7243725274831431
+    - -0.3167182335636965
+    - 0.22309407523553895
+metadata:
+  source: multiagent-data-processing/processing/extrinsics_26-7-8_T_world_cam.npz
+  world: 'mocap world rotated Y-up -> Z-up: (x,y,z)->(x,-z,y), meters'
+  note: cam_1 includes rotfix rotvec deg (-13.5,-49.14,-0.35); videos already undistorted
+  ba_refinement:
+    source_calib: @RLP_ROOT@/mamma/configs/examples/calib/multiagent_26_7_8.yaml
+    ma_2d:
+    - @RLP_ROOT@/mamma/output/ma_2d/val05/multiagent_26_7_8/take_05
+    median_reproj_px:
+    - 6.943813252883741
+    - 1.5391502975779772
+    t_sigma: 0.02
+    floor_weight: 0.0
+    fix_translation: false

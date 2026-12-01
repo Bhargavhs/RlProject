@@ -1,0 +1,82 @@
+cameras:
+  cam_1:
+    camera_model: pinhole
+    distortion_model: radtan
+    intrinsics:
+    - 802.3426198258811
+    - 802.1895828397817
+    - 953.0981958831127
+    - 586.2423640091738
+    distortion_coeffs:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    resolution:
+    - 1920
+    - 1080
+    translation:
+    - -2.9801909090120104
+    - 0.15115114405959493
+    - 1.3848375130933954
+    rotation_quaternion:
+    - 0.4373836625318348
+    - -0.5612299214229931
+    - 0.5674084602674457
+    - -0.41444438259759936
+  cam_2:
+    camera_model: pinhole
+    distortion_model: radtan
+    intrinsics:
+    - 806.098599180367
+    - 805.1614514914802
+    - 1006.4859686287111
+    - 592.3031760804773
+    distortion_coeffs:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    resolution:
+    - 1920
+    - 1080
+    translation:
+    - -1.1557673948095162
+    - 3.785395204607012
+    - 1.4199859649277957
+    rotation_quaternion:
+    - 0.03404735585015272
+    - -0.053735576298280824
+    - 0.7674203398895909
+    - -0.6379806324045031
+  cam_3:
+    camera_model: pinhole
+    distortion_model: radtan
+    intrinsics:
+    - 802.9347183597015
+    - 802.4845333918006
+    - 1051.3382540327298
+    - 547.7430110736593
+    distortion_coeffs:
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    resolution:
+    - 1920
+    - 1080
+    translation:
+    - 2.6460382443358923
+    - 0.7950827303217857
+    - 1.3629572426745937
+    rotation_quaternion:
+    - -0.3591848866904215
+    - 0.4800659818867831
+    - 0.6051660373416378
+    - -0.5237336512546116
+metadata:
+  source: /home/bhargav/MS/RlProject/processing_ws/processing_rl/robot_carry/raw/extrinsics.json
+    (T_ref_cam, cam_1 frame)
+  world: ../robot_carry/work/T_world_ref.npy
+  note: videos undistorted (fisheye -> pinhole) by processing_rl/handover/undistort_split.py;
+    true fps ~23.78

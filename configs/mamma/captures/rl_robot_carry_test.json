@@ -1,0 +1,49 @@
+{
+  "capture_root": "../../../data/rl_robot_carry_test",
+  "calib": "../calib/rl_robot_carry_test.yaml",
+  "cam_fps": 24,
+  "videos_subdir": "videos",
+  "cams": [
+    "cam_1",
+    "cam_2",
+    "cam_3"
+  ],
+  "sequences": {
+    "000": {
+      "name": "take_01"
+    },
+    "001": {
+      "name": "take_02"
+    },
+    "002": {
+      "name": "take_03"
+    },
+    "003": {
+      "name": "take_04"
+    },
+    "004": {
+      "name": "take_05"
+    },
+    "005": {
+      "name": "take_06"
+    },
+    "006": {
+      "name": "take_07"
+    },
+    "007": {
+      "name": "take_08"
+    },
+    "008": {
+      "name": "take_09"
+    },
+    "009": {
+      "name": "take_10"
+    },
+    "010": {
+      "name": "take_11"
+    },
+    "011": {
+      "name": "take_12"
+    }
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "session_id": null,
+  "reference": "cam_1",
+  "display_rate_hz": 30,
+  "session_tag": 133,
+  "common_start_display_s": 55.766666666666666,
+  "common_end_display_s": 253.51666666666665,
+  "common_duration_s": 197.75,
+  "cameras": [
+    {
+      "camera": "cam_1",
+      "fps": 30.0,
+      "duration_s": 250.56666666666666,
+      "chapters": [
+        {
+          "path": "/home/bhargav/MS/RlProject/processing_ws/processing_rl/robot_carry/raw/cam_1.mp4",
+          "start_s": 0.0,
+          "duration_s": 250.56666666666666,
+          "frame_count": 7517
+        }
+      ],
+      "scanned_ranges_s": [
+        [
+          0.0,
+          250.56666666666666
+        ]
+      ],
+      "decoded_frames": 173,
+      "rate": 30,
+      "session_tag": 133,
+      "clock_ratio": 1.0,
+      "offset": 2.9499999999999993,
+      "offset_resolution": 0.03333333333333144,
+      "n_inliers": 4,
+      "residual_rms": 0.023570226039552757,
+      "sightings": [
+        {
+          "start_s": 22.133333333333333,
+          "end_s": 22.366666666666667,
+          "frames": 4
+        }
+      ],
+      "drift_ppm": 0.0,
+      "offset_to_reference_s": 0.0,
+      "trim_start_s": 52.81666666666666,
+      "trim_start_frame": 1584
+    },
+    {
+      "camera": "cam_2",
+      "fps": 30.0,
+      "duration_s": 250.56666666666666,
+      "chapters": [
+        {
+          "path": "/home/bhargav/MS/RlProject/processing_ws/processing_rl/robot_carry/raw/cam_2.mp4",
+          "start_s": 0.0,
+          "duration_s": 250.56666666666666,
+          "frame_count": 7517
+        }
+      ],
+      "scanned_ranges_s": [
+        [
+          0.0,
+          250.56666666666666
+        ]
+      ],
+      "decoded_frames": 123,
+      "rate": 30,
+      "session_tag": 133,
+      "clock_ratio": 1.0,
+      "offset": 53.233333333333334,
+      "offset_resolution": 2.842170943040401e-14,
+      "n_inliers": 5,
+      "residual_rms": 0.016666666666685613,
+      "sightings": [
+        {
+          "start_s": 211.0,
+          "end_s": 211.23333333333332,
+          "frames": 5
+        }
+      ],
+      "drift_ppm": 0.0,
+      "offset_to_reference_s": 50.28333333333333,
+      "trim_start_s": 2.5333333333333314,
+      "trim_start_frame": 76
+    },
+    {
+      "camera": "cam_3",
+      "fps": 30.0,
+      "duration_s": 250.56666666666666,
+      "chapters": [
+        {
+          "path": "/home/bhargav/MS/RlProject/processing_ws/processing_rl/robot_carry/raw/cam_3.mp4",
+          "start_s": 0.0,
+          "duration_s": 250.56666666666666,
+          "frame_count": 7517
+        }
+      ],
+      "scanned_ranges_s": [
+        [
+          0.0,
+          250.56666666666666
+        ]
+      ],
+      "decoded_frames": 167,
+      "rate": 30,
+      "session_tag": 133,
+      "clock_ratio": 1.0,
+      "offset": 55.766666666666666,
+      "offset_resolution": 2.842170943040401e-14,
+      "n_inliers": 4,
+      "residual_rms": 0.01666666666667993,
+      "sightings": [
+        {
+          "start_s": 220.29999999999998,
+          "end_s": 220.5,
+          "frames": 4
+        }
+      ],
+      "drift_ppm": 0.0,
+      "offset_to_reference_s": 52.81666666666666,
+      "trim_start_s": 0.0,
+      "trim_start_frame": 0
+    },
+    {
+      "camera": "EgoCam_C",
+      "fps": 29.97002997002997,
+      "duration_s": 306.1725333333333,
+      "chapters": [
+        {
+          "path": "/home/bhargav/MS/RlProject/processing_ws/processing_rl/robot_carry/raw/EgoCam_C.MP4",
+          "start_s": 0.0,
+          "duration_s": 306.1725333333333,
+          "frame_count": 9176
+        }
+      ],
+      "scanned_ranges_s": [
+        [
+          0.0,
+          306.1725333333333
+        ]
+      ],
+      "decoded_frames": 324,
+      "rate": 30,
+      "session_tag": 133,
+      "clock_ratio": 0.9999629758895181,
+      "offset": -4.369661603398854,
+      "offset_resolution": 0.021678569935007275,
+      "n_inliers": 324,
+      "residual_rms": 0.009314972929129537,
+      "sightings": [
+        {
+          "start_s": 14.381033333333335,
+          "end_s": 20.754066666666667,
+          "frames": 166
+        },
+        {
+          "start_s": 297.09680000000003,
+          "end_s": 303.7034,
+          "frames": 158
+        }
+      ],
+      "drift_ppm": -37.02411048189802,
+      "offset_to_reference_s": -7.3196616033988535,
+      "trim_start_s": 60.13855484656438,
+      "trim_start_frame": 1802
+    },
+    {
+      "camera": "EgoCam_H",
+      "fps": 29.97002997002997,
+      "duration_s": 322.65566666666666,
+      "chapters": [
+        {
+          "path": "/home/bhargav/MS/RlProject/processing_ws/processing_rl/robot_carry/raw/EgoCam_H.MP4",
+          "start_s": 0.0,
+          "duration_s": 322.65566666666666,
+          "frame_count": 9670
+        }
+      ],
+      "scanned_ranges_s": [
+        [
+          0.0,
+          322.65566666666666
+        ]
+      ],
+      "decoded_frames": 319,
+      "rate": 30,
+      "session_tag": 133,
+      "clock_ratio": 0.9999724605585317,
+      "offset": -20.84649138671972,
+      "offset_resolution": 0.0164061171992671,
+      "n_inliers": 319,
+      "residual_rms": 0.012428303877613067,
+      "sightings": [
+        {
+          "start_s": 21.988633333333336,
+          "end_s": 29.262566666666668,
+          "frames": 165
+        },
+        {
+          "start_s": 308.6416666666667,
+          "end_s": 313.91360000000003,
+          "frames": 154
+        }
+      ],
+      "drift_ppm": -27.539441468271697,
+      "offset_to_reference_s": -23.79649138671972,
+      "trim_start_s": 76.61526799507492,
+      "trim_start_frame": 2296
+    }
+  ]
+}

@@ -104,6 +104,9 @@ uv run python ../tools/eval_tracker.py --run_dir logs/SuperMimic-GenCoord-G1/<ru
 MUJOCO_GL=egl uv run python ../tools/render_g1_carry.py --qpos ../data/robot_carry_motions/qpos.npz
 ```
 
+## Credits
+The pipeline is heavily inspired by **InterMimic** (Xu et al., CVPR 2025, [github.com/Sirui-Xu/InterMimic](https://github.com/Sirui-Xu/InterMimic)): human–object interaction capture → physics-based imitation of the interaction. The **PSI buffer** and several **reward terms** in the tracker/residual training are borrowed from InterMimic. The tracker itself is [SuperMimic](https://github.com/HybridRobotics/supermimic); retargeting uses [GMR](https://github.com/YanjieZe/GMR); capture processing uses [MaMMA](https://github.com/cuevhv/mamma); the SOMA body model is [SOMA-X](https://github.com/NVlabs/SOMA-X) (NVIDIA).
+
 ## Status (2026-11-30)
 - **Stage 1:** 12 takes processed. x3 tracking IoU 0.59–0.80. Events always in order grasp → lift-off → set-down → release. Weakest takes: 08, 09, 12.
 - **Stage 2:** 24 G1 clips (C and H per take).

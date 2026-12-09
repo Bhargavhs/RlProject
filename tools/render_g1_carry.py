@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 R = os.path.dirname(os.path.abspath(__file__)) + '/..'
 G1_XML = f'{R}/mjlab_research/src/mjlab/asset_zoo/robots/unitree_g1/xmls/g1.xml'
-MOT = f'{R}/data/robot_carry_motions'
+MOT = os.environ.get('RC_MOTION_DIR', f'{R}/data/robot_carry_motions')   # sessions without take_XX_x3.npz render robots only
 MESH = os.environ.get('RLP_SSD', '/media/bhargav/Extreme SSD') + '/object_scans/x3_robot/x3_v2_robot_lowpoly.obj'   # metres, object frame
 ap = argparse.ArgumentParser(); ap.add_argument('--takes', nargs='*', default=None); ap.add_argument('--qpos', default=f'{MOT}/tracker_v2_qpos.npz')
 ap.add_argument('--out', default=f'{R}/data/robot_carry_renders'); ap.add_argument('--w', type=int, default=1280); ap.add_argument('--h', type=int, default=720)
@@ -34,6 +34,7 @@ def build(scale):
         g = mujoco.MjSpec.from_file(G1_XML)
         f = s.worldbody.add_frame()
         f.attach_body(g.body('pelvis'), f'{tag}_', '')
+    if scale is None: return finish(s)
     V, F = [], []
     for l in open(MESH):
         if l.startswith('v '): V.append([float(x) for x in l.split()[1:4]])
@@ -42,6 +43,10 @@ def build(scale):
     s.add_mesh(name='x3', uservert=v.ravel().tolist(), userface=np.array(F).ravel().tolist())
     b = s.worldbody.add_body(name='x3', mocap=True)
     b.add_geom(type=mujoco.mjtGeom.mjGEOM_MESH, meshname='x3', rgba=[0.32, 0.34, 0.38, 1], contype=0, conaffinity=0, group=2)
+    return finish(s)
+
+
+def finish(s):
     model = s.compile()
     for gi in range(model.ngeom):          # tint / ghost the robots by body-name prefix
         bn = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, model.geom_bodyid[gi]) or ''
@@ -64,7 +69,8 @@ font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 22)
 takes = a.takes or sorted({c[5:7] for c in clips})
 ev_json = {}
 for tk in takes:
-    X = np.load(f'{MOT}/take_{tk}_x3.npz', allow_pickle=True); scale = float(X['root_scale'])
+    xf = f'{MOT}/take_{tk}_x3.npz'
+    X = np.load(xf, allow_pickle=True) if os.path.exists(xf) else None; scale = float(X['root_scale']) if X is not None else None
     model = build(scale); data = mujoco.MjData(model)
     sl = {p: clips.index(f'take_{tk}_{p}') for p in 'CH'}
     ref = {p: np.load(f'{MOT}/take_{tk}_{p}.npz') for p in 'CH'}
@@ -80,7 +86,9 @@ for tk in takes:
     pc = Q['qpos'][:T, sl['C'], :3]; ph = Q['qpos'][:T, sl['H'], :3]
     mid = (pc + ph) / 2; d = (ph - pc)[:, :2].mean(0); az = np.degrees(np.arctan2(d[1], d[0])) - 90
     k = np.ones(51) / 51; mid_s = np.stack([np.convolve(np.pad(mid[:, i], 25, mode='edge'), k, 'valid') for i in range(3)], 1)
-    ev = {kk: int(X[kk]) for kk in ('liftoff', 'setdown')}; ev['grasp'] = int(np.min(X['grasp_onset'])); ev['release'] = int(np.max(X['release']))
+    ev = {}
+    if X is not None:
+        ev = {kk: int(X[kk]) for kk in ('liftoff', 'setdown')}; ev['grasp'] = int(np.min(X['grasp_onset'])); ev['release'] = int(np.max(X['release']))
     out = f'{a.out}/take_{tk}.mp4'
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{a.w}x{a.h}', '-r', str(a.fps), '-i', '-',
                            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', '-preset', 'medium', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
@@ -93,15 +101,16 @@ for tk in takes:
             data.qpos[fj:fj + 7] = q[:7]; data.qpos[ja] = q[7:]
             fj, ja = adr['g' + p]; r = ref[p]; tr = min(t + 1, len(r['joint_pos']) - 1)   # sim step t tracks ref frame t+1
             data.qpos[fj:fj + 3] = r['root_pos_w'][tr]; data.qpos[fj + 3:fj + 7] = r['root_quat_w'][tr]; data.qpos[ja] = r['joint_pos'][tr]
-        tx = min(t + 1, len(X['pos_w']) - 1)
-        data.mocap_pos[0] = X['pos_w'][tx]; data.mocap_quat[0] = X['quat_w'][tx]
+        if X is not None:
+            tx = min(t + 1, len(X['pos_w']) - 1)
+            data.mocap_pos[0] = X['pos_w'][tx]; data.mocap_quat[0] = X['quat_w'][tx]
         mujoco.mj_kinematics(model, data)
         cam.lookat[:] = [mid_s[t, 0], mid_s[t, 1], 0.6]; cam.azimuth = az
         rnd.update_scene(data, cam, opt); img = Image.fromarray(rnd.render())
         dr = ImageDraw.Draw(img)
-        phase = 'approach' if t < ev['grasp'] else 'grasped' if t < ev['liftoff'] else 'carrying' if t < ev['setdown'] else 'placed' if t < ev['release'] else 'released'
+        phase = '' if not ev else 'approach' if t < ev['grasp'] else 'grasped' if t < ev['liftoff'] else 'carrying' if t < ev['setdown'] else 'placed' if t < ev['release'] else 'released'
         dr.text((24, 18), f'take_{tk}   t = {t / 50:5.2f} s   {phase}', fill=(30, 30, 35), font=font)
-        dr.text((24, 48), 'solid: SuperMimic tracker (sim)   ghost: reference   x3: reference path', fill=(80, 80, 90), font=font)
+        dr.text((24, 48), 'solid: SuperMimic tracker (sim)   ghost: reference' + ('   x3: reference path' if X is not None else ''), fill=(80, 80, 90), font=font)
         ff.stdin.write(np.asarray(img).tobytes())
     ff.stdin.close(); ff.wait(); rnd.close()
     ev_json[tk] = dict(ev, frames=T, fell={p: alive[p] < T for p in 'CH'})

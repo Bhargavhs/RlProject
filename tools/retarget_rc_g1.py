@@ -25,7 +25,7 @@ def sole_z(rp, rq, q):
 from general_motion_retargeting import GeneralMotionRetargeting as GMR
 from general_motion_retargeting.utils.smpl import get_smplx_data_offline_fast, load_smplx_file
 SMPLX_FOLDER = pathlib.Path.cwd() / 'assets' / 'body_models'
-D = f'{_RLP_ROOT}/data/robot_carry_gmr'
+D = os.environ.get('RC_GMR_DIR', f'{_RLP_ROOT}/data/robot_carry_gmr')
 HEIGHT = float(os.environ.get('RC_HEIGHT', '1.63'))
 SH_YAW_MAX = float(os.environ.get('RC_SH_YAW_MAX', '1.3'))
 HIP_YAW_MAX = float(os.environ.get('RC_HIP_YAW_MAX', '0.7'))
@@ -56,9 +56,12 @@ for t in sys.argv[1:] or [f'take_{i:02d}' for i in range(1, 13)]:
         out[f'robot{n}_root_pos'][:, 2] += dz; out[f'robot{n}_floor_dz'] = np.array(dz)
         print(f'  {n}: lower sole p10 {-dz * 100:+.1f} cm -> shifted {dz * 100:+.1f} cm', flush=True)
     assert abs(sc[0] - sc[1]) < 1e-9; s = sc[0]
-    r = np.load(f'{o}/robot.npz')
-    out.update(x3_pos_w=(r['pos'] * s).astype(np.float32), x3_quat_w=r['quat_wxyz'].astype(np.float32), fps=np.array(fps),
-               root_scale=np.array(s), **{k: r[k] for k in ('liftoff', 'setdown', 'grasp_onset', 'release', 'rest')})
+    out.update(fps=np.array(fps), root_scale=np.array(s))
+    if os.path.exists(f'{o}/robot.npz'):   # x3 track (robot_carry_test only)
+        r = np.load(f'{o}/robot.npz')
+        out.update(x3_pos_w=(r['pos'] * s).astype(np.float32), x3_quat_w=r['quat_wxyz'].astype(np.float32),
+                   **{k: r[k] for k in ('liftoff', 'setdown', 'grasp_onset', 'release', 'rest')})
     np.savez(f'{o}/g1_pair.npz', **out)
     print(f'{t}: {len(q)} frames, scale {s:.3f}, gap {np.linalg.norm(out["robotC_root_pos"][0] - out["robotH_root_pos"][0]):.2f} m, '
-          f'pelvis z C {out["robotC_root_pos"][:, 2].mean():.2f} H {out["robotH_root_pos"][:, 2].mean():.2f}, x3 max z {out["x3_pos_w"][:, 2].max():.2f}', flush=True)
+          f'pelvis z C {out["robotC_root_pos"][:, 2].mean():.2f} H {out["robotH_root_pos"][:, 2].mean():.2f}'
+          + (f', x3 max z {out["x3_pos_w"][:, 2].max():.2f}' if 'x3_pos_w' in out else ''), flush=True)

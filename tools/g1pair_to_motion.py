@@ -10,7 +10,8 @@ from mjlab.scripts import csv_to_npz as c2n
 import inspect
 SRC = inspect.getsource(c2n.main); JOINTS = [l.strip().strip('",') for l in SRC.split('joint_names=[')[1].split(']')[0].splitlines() if l.strip()]
 assert len(JOINTS) == 29, JOINTS
-D = f'{_RLP_ROOT}/data/robot_carry_gmr'; O = f'{_RLP_ROOT}/data/robot_carry_motions'
+D = os.environ.get('RC_GMR_DIR', f'{_RLP_ROOT}/data/robot_carry_gmr'); O = os.environ.get('RC_MOTION_DIR', f'{_RLP_ROOT}/data/robot_carry_motions')
+os.makedirs(O, exist_ok=True)
 OUT_FPS = 50.0
 for t in sys.argv[1:] or [f'take_{i:02d}' for i in range(1, 13)]:
     p = np.load(f'{D}/{t}/g1_pair.npz'); fps = float(p['fps'])
@@ -23,6 +24,7 @@ for t in sys.argv[1:] or [f'take_{i:02d}' for i in range(1, 13)]:
                  root_pos_w=m.motion_base_poss.numpy(), root_quat_w=m.motion_base_rots.numpy(),
                  root_lin_vel_w=m.motion_base_lin_vels.numpy(), root_ang_vel_w=m.motion_base_ang_vels.numpy())
         T = m.output_frames
+    if 'x3_pos_w' not in p: print(f'{t}: {T} frames @ {OUT_FPS:.0f} fps ({T / OUT_FPS:.1f} s), no x3 track'); continue
     tt = np.arange(T) / OUT_FPS; ts = np.arange(len(p['x3_pos_w'])) / fps
     pos = np.stack([np.interp(tt, ts, p['x3_pos_w'][:, k]) for k in range(3)], 1)
     from scipy.spatial.transform import Rotation as R, Slerp

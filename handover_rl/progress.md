@@ -43,3 +43,12 @@ small pad, and the bottle falls):
 - **Pads 30 -> 44 cm** and their own collision group (bit 8): pads touch only the bottle. Bigger pads that
   also touched the hands / legs raised H's zero-residual body error to 5-11 cm; with bit 8 it is back to 1.1 cm.
 - Zero-residual check after the changes: body C 2.0 / H 1.1 cm (same as the pre-check).
+
+### v3 at 1,000 iterations
+- Eval: 0/11, but the approach works now: on take 05, C's palm sits 2.5-2.8 cm from the bottle through the hold
+  window (frames 95-140) and the bottle stays upright on its pad (v2: knocked off). Mean palm gap while holding,
+  take 05: 4.5 cm (v2 final: 23.5 cm). Body error C 3.3 / H 2.5 cm.
+- New failure: at the lift (~frame 160) the hand rises without the bottle. The closed hand does not hold it.
+- Next: test the grasp on its own (one hand around the bottle, close, lift) to see whether the primitive hand can
+  hold a 7.2 cm, 0.4 kg bottle at all (finger strength 2 N m, friction 1.0, wrap geometry).
+- Renders / eval: `renders/v3_handover_residual/`.

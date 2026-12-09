@@ -21,6 +21,7 @@ processing_ws/**/orig_scripts/
 processing_ws/**/raw/
 # MaMMA presets are generated from *.yaml.in by setup.sh
 processing_ws/**/*.yaml
+!processing_ws/processing_rl/mamma_presets/sam2_gpu_video.yaml
 
 # ---- generic ----
 __pycache__/

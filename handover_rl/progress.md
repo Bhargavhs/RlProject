@@ -64,3 +64,20 @@ small pad, and the bottle falls):
   opposition) before RL can use it. v3 stopped, since it trained on the backwards fingers.
 - Option: Justin's Dex3 model (`assets/g1_29dof_dex3.xml`) has measured hand geometry and collision shapes.
   Run the same grasp test on it first.
+
+### Correction: the "primitive hand can't lift" result was a test artifact
+The first grasp test moved the hand by teleporting a mocap body. MuJoCo's friction acts on velocities, and a
+teleported hand has zero velocity, so no hand could carry the bottle in that rig (Dex3 failed it too, with an
+89 N grip). The fixed test drives the wrist through actuated slide joints. The Inspire-style hand, with the
+finger-direction fix, has **not** been re-tested in the fixed rig yet.
+
+## Dex3 hands (Justin's model) `handover_residual_dex3_v1` (6,000 iterations, started 2026-12-09)
+- `hands_dex3.py`: each `{side}_hand_palm_link` subtree of `assets/g1_29dof_dex3.xml` grafted onto mjlab's G1
+  `wrist_yaw_link` at the Dex3 mount; collision shapes only (no STL meshes needed). 7 joints per hand; robot
+  34.7 kg. `handsel.py` picks the hand (`HR_HAND=dex3`, the default now, or `inspire`); Dex3 data is in
+  `data/handover_rl_dex3/`.
+- Grasp test (`tests/grasp_test_dex3.py`, fixed rig): with the palm within 3 cm of the bottle's centreline the
+  hand lifts it 19.2-19.6 cm of 20 and keeps it upright, at 5 or 10 kp and friction 1.0 or 1.5. Too far forward
+  (+1.5 cm) it tips the bottle over.
+- Zero-residual check: body error C 2.2 / H 1.4 cm (Inspire hands: 2.0 / 1.1).
+- Training settings as v3 (gated closing, approach reward, 44 cm bottle-only pads); 62 residual actions.

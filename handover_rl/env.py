@@ -28,7 +28,7 @@ from mjlab.tasks.tracking.mdp.commands import MotionCommand, MotionCommandCfg
 from mjlab.utils.lab_api.math import quat_apply, quat_apply_inverse, quat_inv, quat_mul
 import mjlab.envs.mdp as mdp
 
-from handover_rl.hands import CLOSED, HAND_DOF, get_robot_cfg
+from handover_rl.handsel import HAND_ACT, get_robot_cfg
 from mjlab.asset_zoo.robots import G1_ACTION_SCALE
 from supermimic.representations import assemble_anchor_window, motion_anchor_window, motion_goal_window
 from supermimic.tasks.env_cfgs import gencoord_env_cfg
@@ -45,7 +45,6 @@ TRACKER_ACTUATORS: list[str] = [   # the stock G1 action term's order (joint tre
   'right_shoulder_roll_joint', 'right_shoulder_yaw_joint', 'right_elbow_joint', 'right_wrist_roll_joint',
   'right_wrist_pitch_joint', 'right_wrist_yaw_joint']
 RESID_JOINTS = [j for j in TRACKER_ACTUATORS if 'shoulder' in j or 'elbow' in j or 'wrist' in j or 'waist' in j]
-HAND_ACT = [f"{s}_hand_{n}_joint" for s in ("left", "right") for n in HAND_DOF]
 
 
 # --------------------------------------------------------------------------- scene entities

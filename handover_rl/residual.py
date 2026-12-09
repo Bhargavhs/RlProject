@@ -29,10 +29,10 @@ from supermimic.runners.supermimic_runner import SuperMimicRunnerCfg, build_acto
 from supermimic.tasks.task_spec import build_actor_obs_td
 
 from handover_rl.env import HAND_ACT, RESID_JOINTS, ROBOTS, TRACKER_ACTUATORS, handover_env_cfg
-from handover_rl.hands import CLOSED, HAND_DOF, RANGE
+from handover_rl.handsel import CLOSED, DATA_SUFFIX, HAND, HAND_DOF, HI, LO
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-DATA = f'{ROOT}/data/handover_rl'
+DATA = f'{ROOT}/data/handover_rl{DATA_SUFFIX}'
 ALPHA_BODY, ALPHA_HAND = 0.15, 0.5
 N_BODY, N_HAND = len(RESID_JOINTS), len(HAND_ACT)
 PER_ROBOT = N_BODY + N_HAND
@@ -76,8 +76,9 @@ class ResidualVecEnv(VecEnv):
     scale = scale.reshape(-1, 29)[0]
     self.body_idx = torch.tensor([TRACKER_ACTUATORS.index(j) for j in RESID_JOINTS], device=self.device)
     self.body_gain = ALPHA_BODY / scale[self.body_idx]        # residual (radians) -> raw tracker action units
-    self.closed = torch.tensor([CLOSED[n] for n in HAND_DOF] * 2, device=self.device)
-    self.hand_hi = torch.tensor([RANGE[n] for n in HAND_DOF] * 2, device=self.device)
+    self.closed = torch.tensor([CLOSED[n] for n in HAND_ACT], device=self.device)
+    self.hand_lo = torch.tensor([LO[n] for n in HAND_ACT], device=self.device)
+    self.hand_hi = torch.tensor([HI[n] for n in HAND_ACT], device=self.device)
     self._obs, _ = env.reset()
 
   @property
@@ -111,8 +112,8 @@ class ResidualVecEnv(VecEnv):
     for k in range(2):
       a = base[k].clone()
       a[:, self.body_idx] += res[:, k, :N_BODY] * self.body_gain
-      w = grip[:, k].repeat_interleave(len(HAND_DOF), dim=1)             # left x6, right x6
-      h = (w * self.closed + ALPHA_HAND * res[:, k, N_BODY:]).clamp(torch.zeros_like(self.hand_hi), self.hand_hi)
+      w = grip[:, k].repeat_interleave(len(HAND_DOF), dim=1)             # left joints, then right joints
+      h = (w * self.closed + ALPHA_HAND * res[:, k, N_BODY:]).clamp(self.hand_lo, self.hand_hi)
       acts.append((a, h))
     return torch.cat([acts[0][0], acts[1][0], acts[0][1], acts[1][1]], -1)
 
@@ -223,7 +224,7 @@ def main():
   venv, takes = make(a, num_envs=a.num_envs)
   log_dir = f'{ROOT}/supermimic/logs/handover_residual/{time.strftime("%Y-%m-%d_%H-%M-%S")}_{a.run_name}'
   os.makedirs(log_dir, exist_ok=True)
-  json.dump(dict(vars(a), takes=takes, alpha_body=ALPHA_BODY, alpha_hand=ALPHA_HAND), open(f'{log_dir}/args.json', 'w'), indent=1)
+  json.dump(dict(vars(a), takes=takes, hand=HAND, alpha_body=ALPHA_BODY, alpha_hand=ALPHA_HAND), open(f'{log_dir}/args.json', 'w'), indent=1)
   runner = OnPolicyRunner(venv, train_cfg(a), log_dir, 'cuda:0')
   zero_last_layer(runner)
   runner.learn(num_learning_iterations=a.iters, init_at_random_ep_len=True)

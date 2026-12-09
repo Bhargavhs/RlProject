@@ -13,10 +13,10 @@ import glob, os, sys
 import numpy as np
 from scipy.spatial.transform import Rotation as R, Slerp
 from mjlab.entity import Entity
-from handover_rl.hands import get_robot_cfg
+from handover_rl.handsel import DATA_SUFFIX, get_robot_cfg
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-MOT, GMR, OUT = f'{ROOT}/data/handover_motions', f'{ROOT}/data/handover_gmr', f'{ROOT}/data/handover_rl'
+MOT, GMR, OUT = f'{ROOT}/data/handover_motions', f'{ROOT}/data/handover_gmr', f'{ROOT}/data/handover_rl{DATA_SUFFIX}'
 B_HALF = 0.125          # bottle half height (same size as the human's: don't shrink it for an easier grip)
 MIN_SEG = 10            # holder segments shorter than this (50 fps frames) are tracking noise
 LEAD, RAMP = 25, 15     # close the hand this many frames before the grasp, over this many frames

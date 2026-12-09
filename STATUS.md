@@ -11,7 +11,7 @@
 - **Not done yet: the bottle handover itself.**
   - A second "residual" policy adds small corrections to the arms and fingers so the robots handle a real, simulated bottle.
   - It has not yet completed a handover in any take. The best runs bring a palm to within about 3–8 cm of the bottle and keep it on its stand, but never lift and pass it.
-  - The fourth residual design is training now.
+  - Five residual runs so far (latest: Dex3 v2, finished).
 
 ## 2. Pipeline
 
@@ -54,7 +54,7 @@ All runs use 1024 parallel environments and train for about 2 h on REAL-1, a sin
 | v2 | Inspire-style | bottle position fixed | 6,000 | 0/11 | 3.8 / 3.6 | ~23.5 cm (take 05) | Hand arrives with fingers already closed and knocks the bottle off |
 | v3 | Inspire-style | fingers close only near the bottle, approach reward, larger pads | 1,000 (stopped at ~2,000) | 0/11 | 3.3 / 2.5 | **2.5–2.8 cm** (take 05) | Reaches the bottle, but the hand lifts away without it |
 | Dex3 v1 | Dex3 (7 joints per hand) | real Unitree Dex3 hand geometry | 6,000 | 0/11 | 3.9 / 4.5 | 3.4–8 cm on 9 of 11 takes | Bottle stays on its pad (drifts 2–3 cm) but is never lifted |
-| Dex3 v2 | Dex3 | stronger palm rewards, new reward for lifting the bottle | 1,000 of 6,000 (**running**) | 0/11 | 3.1 / 2.8 | 8.0 cm on take 05 (Dex3 v1: 13.2 cm) | Too early to judge |
+| Dex3 v2 | Dex3 | stronger palm rewards, new reward for lifting the bottle | 6,000 | 0/11 | 4.2 / 4.6 | 6–23 cm on 10 of 11 takes (take 01: 110 cm) | In training, hands touch the bottle and lift it a little (contact and lift rewards 0.31); in eval the bottle stays within 2–5 cm of its path but is never carried |
 
 - Each run has its own render and eval folder under `renders/<run>/`, for example `take_05_final.mp4` and `eval_final.json`.
 - A full log of the runs and the reasons for each change is in `handover_rl/progress.md`.
@@ -119,4 +119,4 @@ All runs use 1024 parallel environments and train for about 2 h on REAL-1, a sin
 - **Contribution 1:** a pipeline from markerless capture of two people to two humanoids, with one tracker covering 11 handovers at 1.5 cm body error.
 - **Contribution 2:** a residual RL stage for object interaction on top of a frozen tracker, with a physically simulated bottle and dexterous hands. The results so far are negative or partial, and the lessons from them are worth reporting: the bottle reference point, the hand model and grasp validation, and the trade-off between tracking and reaching.
 - **Figures available:** 4-view render with the tracked bottle (`take_05_4view_bottle.mp4`), per-take tracker renders, and residual renders per run (`renders/<run>/take_05_*.mp4`). Frames can be grabbed from any of them.
-- **Update before submission:** the Dex3 v2 final numbers. The run finishes about 2 h after its 13:46 start on 2026-12-09.
+- **Pipeline figure:** `renders/take_05_pipeline/` has take 05 at each stage: 1 video, 2 MaMMA masks, 3 SMPL-X projection (+3b 3D preview), 4 object tracking, 5 G1 reference, 6 residual result.

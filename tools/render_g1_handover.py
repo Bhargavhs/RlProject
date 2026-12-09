@@ -55,11 +55,15 @@ TVw = TV * s; TVw[:, :2] = TVw[:, :2] @ np.array([[c, sn], [-sn, c]]) + t_xy; TV
 
 # bottle: tracked path or a static placeholder on the table top
 if a.bottle_track:
-    B = np.load(a.bottle_track); bp = B['pos_w'] * s; bq = B['quat_w'] if 'quat_w' in B.files else np.tile([1, 0, 0, 0], (len(bp), 1))
+    B = np.load(a.bottle_track)   # pos_w / quat_w, or refine_bottle.py's bottle_traj.npz (pos, quat_wxyz, holder)
+    bp = (B['pos_w'] if 'pos_w' in B.files else B['pos']) * s
+    bq = B['quat_w'] if 'quat_w' in B.files else B['quat_wxyz'] if 'quat_wxyz' in B.files else np.tile([1, 0, 0, 0], (len(bp), 1))
     bfps = a.bottle_fps or (float(B['fps']) if 'fps' in B.files else 50.0)
     tb = np.arange(T) / 50.0; ts = np.arange(len(bp)) / bfps
-    bpos = np.stack([np.interp(tb, ts, bp[:, k]) for k in range(3)], 1); bquat = bq[np.clip(np.round(tb * bfps).astype(int), 0, len(bq) - 1)]
-    bottle_note = 'bottle: tracked path'
+    src = np.clip(np.round(tb * bfps).astype(int), 0, len(bq) - 1)
+    bpos = np.stack([np.interp(tb, ts, bp[:, k]) for k in range(3)], 1); bquat = bq[src]
+    holder = B['holder'][src] if 'holder' in B.files else None
+    bottle_note = 'cylinder: tracked bottle path (reference, not simulated)'
 else:
     if a.bottle_xy is not None: bxy = np.array(a.bottle_xy) * s
     else:   # table point nearest C's start position, 12 cm in from the edge
@@ -67,7 +71,8 @@ else:
         hx, hy = TV[:, 0].max() * s - 0.12, TV[:, 1].max() * s - 0.12
         bxy = np.clip(loc, [-hx, -hy], [hx, hy]) @ np.array([[c, sn], [-sn, c]]) + t_xy
     bpos = np.tile([*bxy, top_z], (T, 1)); bquat = np.tile([1., 0, 0, 0], (T, 1))
-    bottle_note = 'cylinder: PLACEHOLDER (bottle not tracked yet)'
+    bottle_note = 'cylinder: PLACEHOLDER (bottle not tracked yet)'; holder = None
+HOLDER = {-1: 'on table', 0: 'C', 1: 'H', 2: 'C + H (pass)'}
 
 
 def build():
@@ -140,7 +145,7 @@ font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 15)
 opt = mujoco.MjvOption(); opt.geomgroup[:] = [1, 0, 1, 0, 0, 0]
 rnd = mujoco.Renderer(model, H, W); cams = []
 for _ in VIEWS: cm = mujoco.MjvCamera(); cm.type = mujoco.mjtCamera.mjCAMERA_FREE; cams.append(cm)
-out = f'{a.out}/take_{tk}_4view.mp4'
+out = f'{a.out}/take_{tk}_4view' + ('_bottle' if a.bottle_track else '') + '.mp4'
 ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W * 2}x{H * 2}', '-r', str(a.fps), '-i', '-',
                        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', '-preset', 'medium', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
 stride = max(1, round(50 / a.fps))
@@ -150,7 +155,7 @@ for t in range(0, T, stride):
         la = hand_s[t] if src == 'hand' else [mid_s[t, 0], mid_s[t, 1], 0.55]
         cm.lookat[:] = la; cm.azimuth = az0 + daz; cm.elevation = el; cm.distance = dist
         rnd.update_scene(data, cm, opt); img = Image.fromarray(rnd.render()); dr = ImageDraw.Draw(img)
-        dr.rectangle([0, 0, W, 24], fill=(255, 255, 255)); dr.text((8, 4), f'take_{tk}  t={t / 50:5.2f}s  {name}', fill=(30, 30, 35), font=font)
+        dr.rectangle([0, 0, W, 24], fill=(255, 255, 255)); dr.text((8, 4), f'take_{tk}  t={t / 50:5.2f}s  {name}' + (f'   holder: {HOLDER[int(holder[t])]}' if holder is not None else ''), fill=(30, 30, 35), font=font)
         if v == 0: dr.text((8, H - 44), f'solid: {a.label} (sim)   ghost: reference', fill=(60, 60, 70), font=font)
         if v == 0: dr.text((8, H - 22), f'table: fitted pose   {bottle_note}', fill=(60, 60, 70), font=font)
         canvas.paste(img, ((v % 2) * W, (v // 2) * H))

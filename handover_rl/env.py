@@ -293,6 +293,16 @@ def r_palm_contact(env, std=0.04):
   return torch.where(n > 0, tot / n.clamp(min=1), torch.zeros_like(tot))
 
 
+def r_bottle_lift(env, h=0.10):
+  """While the reference says someone holds the bottle: how far it is above its resting height on the pads,
+  saturating at h (10 cm). Pays for the bottle actually leaving the pads, which bottle_track alone barely does
+  near the start of a hold."""
+  bc = env.command_manager.get_term("bottle")
+  held = (bc.holder[bc.frame] >= 0).float()
+  rise = env.scene["bottle"].data.root_link_pos_w[:, 2] - (bc.table_top_w + B_HALF)
+  return held * (rise / h).clamp(0, 1)
+
+
 def r_bottle_upright(env):
   b = env.scene["bottle"].data
   up = quat_apply(b.root_link_quat_w, torch.tensor([0.0, 0, 1], device=env.device).expand(env.num_envs, 3))
@@ -370,7 +380,7 @@ def handover_env_cfg(takes: list[str], data_dir: str, num_envs: int = 1024, play
     rw[f"body_ori{sfx}"] = R(tmdp.motion_relative_body_orientation_error_exp, 0.5, command_name=mn, std=0.4)
     rw[f"root_pos{sfx}"] = R(tmdp.motion_global_anchor_position_error_exp, 0.5, command_name=mn, std=0.3)
   rw.update(bottle_track=R(r_bottle_track, 3.0, std=0.1), bottle_track_fine=R(r_bottle_track, 2.0, std=0.03),
-            palm_contact=R(r_palm_contact, 1.5), palm_approach=R(r_palm_contact, 2.0, std=0.12), upright=R(r_bottle_upright, 0.5),
+            palm_contact=R(r_palm_contact, 3.0), palm_approach=R(r_palm_contact, 4.0, std=0.12), bottle_lift=R(r_bottle_lift, 3.0), upright=R(r_bottle_upright, 0.5),
             free_hand_clear=R(r_free_hand_clear, -0.5), residual_l2=R(r_residual_l2, -0.02),
             action_rate=R(mdp.action_rate_l2, -0.005))
   cfg.rewards = rw

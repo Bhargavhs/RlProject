@@ -183,7 +183,7 @@ def rollout_eval(venv, policy=None, steps=None):
 
 def main():
   ap = argparse.ArgumentParser()
-  ap.add_argument('mode', choices=['smoke', 'train', 'eval'])
+  ap.add_argument('mode', choices=['smoke', 'train', 'eval', 'render'])
   ap.add_argument('--tracker', required=True); ap.add_argument('--takes', default='')
   ap.add_argument('--num_envs', type=int, default=1024); ap.add_argument('--iters', type=int, default=6000)
   ap.add_argument('--max_offset', type=float, default=0.15); ap.add_argument('--run_name', default='handover_residual')
@@ -191,6 +191,9 @@ def main():
                                                                                    help='eval: sx,sy,ex,ey metres')
   ap.add_argument('--out', default=None)
   a = ap.parse_args()
+
+  if a.mode == 'render':
+    render(a); return
 
   if a.mode in ('smoke', 'eval'):
     fixed = tuple(float(x) for x in a.offsets.split(',')) if a.offsets else (0.0, 0.0, 0.0, 0.0)
@@ -218,6 +221,52 @@ def main():
   runner = OnPolicyRunner(venv, train_cfg(a), log_dir, 'cuda:0')
   zero_last_layer(runner)
   runner.learn(num_learning_iterations=a.iters, init_at_random_ep_len=True)
+
+
+@torch.inference_mode()
+def render(a, W=960, H=540, views=((90, -20), (0, -25)), fps=50):
+  """One take, frame 0 to the end (or the first done), two views side by side; writes --out (mp4) with ffmpeg.
+  Text: frame, holder phase, bottle error, palm gaps."""
+  import mujoco, subprocess
+  from PIL import Image, ImageDraw
+  from handover_rl.env import bottle_surface_dist, palm_pos_w
+  fixed = tuple(float(x) for x in a.offsets.split(',')) if a.offsets else (0.0, 0.0, 0.0, 0.0)
+  venv, takes = make(a, 1, play=True, fixed=fixed)
+  pol = None
+  if a.policy:
+    from rsl_rl.runners import OnPolicyRunner
+    r = OnPolicyRunner(venv, train_cfg(a), None, 'cuda:0'); r.load(a.policy); pol = r.get_inference_policy('cuda:0')
+  e = venv.env; bc = e.command_manager.get_term('bottle')
+  obs, _ = venv.reset(); L = int(bc.ends[0]); m = e.sim.mj_model; d = mujoco.MjData(m)
+  frames, info = [], []
+  for t in range(L - 2):
+    act = torch.zeros(1, venv.num_actions, device=venv.device) if pol is None else pol(obs)
+    obs, _, done, _ = venv.step(act)
+    frames.append((e.sim.data.qpos[0].cpu().numpy().copy(), e.sim.data.mocap_pos[0].cpu().numpy().copy(),
+                   e.sim.data.mocap_quat[0].cpu().numpy().copy()))
+    gaps = [bottle_surface_dist(e, palm_pos_w(e, rn))[0].cpu().numpy() for rn in ROBOTS]
+    info.append((t, int(bc.holder[bc.frame[0]]), float(bc.metrics['bottle_err'][0]), gaps, bc.grip_now[0].cpu().numpy()))
+    if done[0]: break
+  rnd = mujoco.Renderer(m, H, W)
+  ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W * len(views)}x{H}',
+                         '-r', str(fps), '-i', '-', '-pix_fmt', 'yuv420p', '-vcodec', 'libx264', '-crf', '20', a.out], stdin=subprocess.PIPE)
+  bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, 'bottle/bottle')
+  HOLD = {-1: 'on table', 0: 'C holds', 1: 'H holds', 2: 'C + H (pass)'}
+  for q, (t, h, err, gaps, g) in zip(frames, info):
+    d.qpos[:], d.mocap_pos[:], d.mocap_quat[:] = q; mujoco.mj_forward(m, d)
+    imgs = []
+    for az, el in views:
+      cam = mujoco.MjvCamera(); cam.lookat[:] = d.xpos[bid] * 0.5 + np.r_[d.xpos[bid][:2], 0.6] * 0.5
+      cam.distance, cam.azimuth, cam.elevation = 2.8, az, el
+      rnd.update_scene(d, cam); imgs.append(rnd.render())
+    im = Image.fromarray(np.concatenate(imgs, 1)); dr = ImageDraw.Draw(im)
+    gtxt = '  '.join(f'{n} palm gap L {gp[0] * 100:4.1f} R {gp[1] * 100:4.1f} cm' + (' (grip)' if g[k].max() > 0.5 else '')
+                     for k, (n, gp) in enumerate(zip('CH', gaps)))
+    dr.rectangle([0, 0, W * len(views), 26], fill=(255, 255, 255))
+    dr.text((8, 6), f'{takes[0]}  frame {t}  {HOLD.get(h, h)}  bottle err {err * 100:5.1f} cm   {gtxt}', fill=(0, 0, 0))
+    ff.stdin.write(np.asarray(im).tobytes())
+  ff.stdin.close(); ff.wait()
+  print(a.out, len(frames), 'frames of', L, flush=True)
 
 
 def train_cfg(a):

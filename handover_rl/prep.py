@@ -77,6 +77,9 @@ def main(takes):
         fps = float(p['fps']); ts = np.arange(len(p['bottle_pos_w'])) / fps; tt = np.arange(T) / 50.0
         pos = np.stack([np.interp(tt, ts, p['bottle_pos_w'][:, k]) for k in range(3)], 1)
         q = p['bottle_quat_w']; quat = Slerp(ts, R.from_quat(q[:, [1, 2, 3, 0]]))(np.clip(tt, 0, ts[-1])).as_quat()[:, [3, 0, 1, 2]]
+        # bottle_pos_w is the bottle's BASE (bottle_traj 'pos'); the sim body sits at its centre, half a (scaled)
+        # bottle height up along its axis, where retarget_rc_g1's contact fix put the hands
+        pos = pos + R.from_quat(quat[:, [1, 2, 3, 0]]).apply([0, 0, B_HALF * float(p['root_scale'])])
         near = np.clip(np.round(tt * fps).astype(int), 0, len(ts) - 1)
         holder = clean(p['bottle_holder'][near].astype(int))
         cut = np.r_[0, np.nonzero(np.diff(holder))[0] + 1, T]

@@ -40,7 +40,7 @@ def _add_hand(spec: mujoco.MjSpec, side: str) -> None:
     if g.name == f"{side}_hand_collision" or (g.meshname or "").endswith("rubber_hand"):
       spec.delete(g)
   n = -1.0 if side == "left" else 1.0          # palm normal along y
-  curl = np.array([0.0, 0.0, -n])               # +ang rotates +x toward the palm normal
+  curl = np.array([0.0, 0.0, n])                # +ang rotates +x toward the palm normal (n*y): about +z, x -> +y
   pal = wrist.add_body(name=f"{side}_hand_palm", pos=[PALM_X0 + PALM_LEN / 2, 0, 0])
   pal.add_geom(name=f"{side}_hand_palm_collision", type=mujoco.mjtGeom.mjGEOM_BOX,
                size=[PALM_LEN / 2, PALM_T, PALM_W], mass=M_PALM, rgba=[0.2, 0.2, 0.22, 1])

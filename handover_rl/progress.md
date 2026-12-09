@@ -52,3 +52,15 @@ small pad, and the bottle falls):
 - Next: test the grasp on its own (one hand around the bottle, close, lift) to see whether the primitive hand can
   hold a 7.2 cm, 0.4 kg bottle at all (finger strength 2 N m, friction 1.0, wrap geometry).
 - Renders / eval: `renders/v3_handover_residual/`.
+
+### Grasp test (one hand, one bottle, CPU) -> v3 stopped at ~2,000 iterations
+`handover_rl/tests/grasp_test.py`: a hand on a mocap wrist next to a standing bottle closes, then lifts 20 cm.
+- **Bug found:** the four fingers' hinge axis had the wrong sign in `hands.py`, so they curled **away** from the
+  palm. Every run so far (v1-v3) trained with hands that could not wrap the bottle. Fixed (curl axis `(0, 0, n)`).
+- With the fix the fingers close correctly, but no tested placement lifts the bottle: with the palm centred
+  on it, the fingers swing past its edge; with the finger bases moved onto it, the hand tips it over
+  (bottle ends lying on its side). Stronger fingers (10 kp, 5 N m) and friction 1.5 don't change that.
+- Conclusion: the primitive Inspire-style hand needs real design work (finger lengths / base positions / thumb
+  opposition) before RL can use it. v3 stopped, since it trained on the backwards fingers.
+- Option: Justin's Dex3 model (`assets/g1_29dof_dex3.xml`) has measured hand geometry and collision shapes.
+  Run the same grasp test on it first.

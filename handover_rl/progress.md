@@ -23,3 +23,23 @@ Renders for each run: `renders/<run>/` (videos are git-ignored).
   low with the fingers already closing, knocks the bottle about 18 cm off its pad, and the bottle falls.
 - Ideas if it doesn't improve: larger pads, close the fingers later (when the palm is at the bottle), a
   pre-grasp approach reward.
+
+### v2 result (6,000 iterations, `model_5999.pt`)
+- Eval, zero offsets, all 11 takes: **success 0/11**. Every episode ends with the bottle 30 cm off its path,
+  between frame 38 (take 04) and frame 473 (take 01).
+- Body error rose to C 3.8 / H 3.6 cm (from 2.0 / 1.1): the residual bends the arms with no gain.
+- `palm_contact` reward stayed near zero (0.011): the hands almost never reached the bottle while they should hold.
+- Overnight follow-up was missed: the laptop's waiting job crashed (Windows "fork: resource unavailable") and
+  REAL-1 then dropped off Tailscale. Training itself finished on REAL-1.
+- Renders / eval: `renders/v2_handover_residual/`.
+
+## v3 `handover_residual_v3` (6,000 iterations, started 2026-12-09 ~11:15)
+Changes, from the v2 failure (C's hand reaches the bottle with the fingers already closing, knocks it off a
+small pad, and the bottle falls):
+- **Finger closing gated by palm distance** (residual.py `compose`): a hand closes only when its palm is within
+  6 cm of the bottle surface, fully at 3 cm.
+- **Approach reward** `palm_approach` (std 12 cm, weight 2.0), plus `palm_contact` now also counts hands that
+  will hold within 0.5 s.
+- **Pads 30 -> 44 cm** and their own collision group (bit 8): pads touch only the bottle. Bigger pads that
+  also touched the hands / legs raised H's zero-residual body error to 5-11 cm; with bit 8 it is back to 1.1 cm.
+- Zero-residual check after the changes: body C 2.0 / H 1.1 cm (same as the pre-check).

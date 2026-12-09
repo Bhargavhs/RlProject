@@ -99,7 +99,13 @@ class ResidualVecEnv(VecEnv):
     o = self._obs; n = self.num_envs
     base = self.tracker(torch.cat([o['full_state'], o['full_state2']]), torch.cat([o['goal'], o['goal2']]))
     base = base.reshape(2, n, -1)
-    grip = self.env.command_manager.get_term('bottle').grip_now          # (E, robot, side)
+    grip = self.env.command_manager.get_term('bottle').grip_now.clone()  # (E, robot, side)
+    # close a hand only once its palm is at the bottle (full at <= 3 cm, open beyond 6 cm), so fingers don't sweep
+    # the bottle off the table on the way in
+    from handover_rl.env import bottle_surface_dist, palm_pos_w
+    for k, rn in enumerate(ROBOTS):
+      gap = bottle_surface_dist(self.env, palm_pos_w(self.env, rn))
+      grip[:, k] *= ((0.06 - gap) / 0.03).clamp(0, 1)
     res = residual.clamp(-1, 1).reshape(n, 2, PER_ROBOT)
     acts = []
     for k in range(2):

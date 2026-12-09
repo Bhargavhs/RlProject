@@ -53,18 +53,19 @@ HAND_ACT = [f"{s}_hand_{n}_joint" for s in ("left", "right") for n in HAND_DOF]
 def _bottle_spec() -> mujoco.MjSpec:
   s = mujoco.MjSpec(); b = s.worldbody.add_body(name="bottle"); b.add_freejoint(name="bottle_joint")
   b.add_geom(name="bottle_collision", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[B_RADIUS, B_HALF, 0], mass=B_MASS,
-             condim=4, friction=[1.0, 0.02, 0.001], priority=1, rgba=[0.15, 0.3, 0.1, 1], contype=1, conaffinity=5)
+             condim=4, friction=[1.0, 0.02, 0.001], priority=1, rgba=[0.15, 0.3, 0.1, 1], contype=9, conaffinity=13)   # bodies 1, hands 4, pads 8
   return s
 
 
-PAD = 0.15   # half extent of a support pad (the table under the start spot / under the goal spot)
+PAD = 0.22   # half extent of a support pad (the table under the start spot / under the goal spot)
 
 
 def _pad_spec() -> mujoco.MjSpec:
   """A table-top patch, top at its body origin; a whole table would collide with the robots' legs in some takes."""
   s = mujoco.MjSpec(); b = s.worldbody.add_body(name="pad", mocap=True)
   b.add_geom(name="pad_collision", type=mujoco.mjtGeom.mjGEOM_BOX, size=[PAD, PAD, 0.02], pos=[0, 0, -0.02],
-             condim=3, friction=[0.8, 0.02, 0.001], rgba=[0.72, 0.55, 0.36, 1], contype=1, conaffinity=5)
+             condim=3, friction=[0.8, 0.02, 0.001], rgba=[0.72, 0.55, 0.36, 1],
+             contype=8, conaffinity=8)   # bit 8: touches the bottle only (not the robots, not the hands)
   return s
 
 
@@ -282,8 +283,9 @@ def r_bottle_track(env, std=0.1):
 
 
 def r_palm_contact(env, std=0.04):
-  """Each hand that should hold (grip > 0.5): its palm near the bottle surface."""
-  bc = env.command_manager.get_term("bottle"); g = bc.grip_now
+  """Each hand that should hold now or within 0.5 s (grip > 0.5): its palm near the bottle surface. A wide std
+  gives the approach a gradient from far away; a narrow one rewards the actual contact."""
+  bc = env.command_manager.get_term("bottle"); g = torch.maximum(bc.grip_now, bc.grip_at(25))
   tot = torch.zeros(env.num_envs, device=env.device); n = torch.zeros_like(tot)
   for k, rn in enumerate(ROBOTS):
     dist = bottle_surface_dist(env, palm_pos_w(env, rn))
@@ -369,7 +371,7 @@ def handover_env_cfg(takes: list[str], data_dir: str, num_envs: int = 1024, play
     rw[f"body_ori{sfx}"] = R(tmdp.motion_relative_body_orientation_error_exp, 0.5, command_name=mn, std=0.4)
     rw[f"root_pos{sfx}"] = R(tmdp.motion_global_anchor_position_error_exp, 0.5, command_name=mn, std=0.3)
   rw.update(bottle_track=R(r_bottle_track, 3.0, std=0.1), bottle_track_fine=R(r_bottle_track, 2.0, std=0.03),
-            palm_contact=R(r_palm_contact, 1.5), upright=R(r_bottle_upright, 0.5),
+            palm_contact=R(r_palm_contact, 1.5), palm_approach=R(r_palm_contact, 2.0, std=0.12), upright=R(r_bottle_upright, 0.5),
             free_hand_clear=R(r_free_hand_clear, -0.5), residual_l2=R(r_residual_l2, -0.02),
             action_rate=R(mdp.action_rate_l2, -0.005))
   cfg.rewards = rw

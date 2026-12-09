@@ -230,6 +230,32 @@ def main():
   runner.learn(num_learning_iterations=a.iters, init_at_random_ep_len=True)
 
 
+TABLE_OBJ = os.environ.get('HR_TABLE_OBJ', os.path.expanduser('~/rlproject_kjames/objects/rolling_table.obj'))
+TABLE_H = 0.725   # scan height (m): the mesh spans z 0..0.725, x +-0.846, y +-0.375
+
+
+def _with_table(e, bc, m):
+  """Render-only model: the scene plus the scanned rolling table (visual, no collisions; physics still uses the two
+  bottle-only pads). Its pose was not tracked: it is scaled so its top matches the bottle's resting height, centred
+  between the start and end resting spots, long side along the line between them."""
+  import mujoco
+  if not os.path.exists(TABLE_OBJ): print('no table mesh at', TABLE_OBJ); return m
+  sp = e.scene.spec.copy()
+  p0, p1 = (pd.data.root_link_pos_w[0].cpu().numpy() for pd in bc.pads)
+  top = float(bc.table_top_w[0]); k = top / TABLE_H; c = (p0 + p1) / 2; yaw = np.arctan2(*(p1 - p0)[[1, 0]])
+  # the scan has 64 'o' parts and MuJoCo's OBJ reader keeps only the first one's faces: strip the part lines
+  merged = '/tmp/hr_table_merged.obj'
+  with open(TABLE_OBJ) as fi, open(merged, 'w') as fo:
+    fo.writelines(l for l in fi if not l.startswith(('o ', 'g ', 'usemtl ', 'mtllib ', 's ')))
+  sp.add_mesh(name='table_scan', file=merged, scale=[k, k, k])
+  b = sp.worldbody.add_body(name='table_scan', pos=[c[0], c[1], top - TABLE_H * k], quat=[np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)])
+  b.add_geom(type=mujoco.mjtGeom.mjGEOM_MESH, meshname='table_scan', contype=0, conaffinity=0, mass=0,
+             density=0, rgba=[0.55, 0.45, 0.35, 1], group=1)
+  for g in sp.geoms:   # hide the pads in the render: the table stands in for them
+    if g.name and g.name.endswith('pad_collision'): g.rgba = [0, 0, 0, 0]
+  return sp.compile()
+
+
 @torch.inference_mode()
 def render(a, W=960, H=540, views=((90, -20), (0, -25)), fps=50):
   """One take, frame 0 to the end (or the first done), two views side by side; writes --out (mp4) with ffmpeg.
@@ -254,6 +280,7 @@ def render(a, W=960, H=540, views=((90, -20), (0, -25)), fps=50):
     gaps = [bottle_surface_dist(e, palm_pos_w(e, rn))[0].cpu().numpy() for rn in ROBOTS]
     info.append((t, int(bc.holder[bc.frame[0]]), float(bc.metrics['bottle_err'][0]), gaps, bc.grip_now[0].cpu().numpy()))
     if done[0]: break
+  m = _with_table(e, bc, m); d = mujoco.MjData(m)
   rnd = mujoco.Renderer(m, H, W)
   ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W * len(views)}x{H}',
                          '-r', str(fps), '-i', '-', '-pix_fmt', 'yuv420p', '-vcodec', 'libx264', '-crf', '20', a.out], stdin=subprocess.PIPE)

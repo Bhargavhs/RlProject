@@ -10,10 +10,12 @@ Out: data/handover_rl/take_XX_{C,H}.npz  the motions with the 12 hand joints ins
 Run in the supermimic env:  cd supermimic && PYTHONPATH=.. uv run python ../handover_rl/prep.py [take_01 ...]
 """
 import glob, os, sys
+import mujoco
 import numpy as np
 from scipy.spatial.transform import Rotation as R, Slerp
 from mjlab.entity import Entity
 from handover_rl.handsel import DATA_SUFFIX, get_robot_cfg
+from handover_rl.env import B_RADIUS
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 MOT, GMR, OUT = f'{ROOT}/data/handover_motions', f'{ROOT}/data/handover_gmr', f'{ROOT}/data/handover_rl{DATA_SUFFIX}'
@@ -21,7 +23,26 @@ B_HALF = 0.125          # bottle half height (same size as the human's: don't sh
 MIN_SEG = 10            # holder segments shorter than this (50 fps frames) are tracking noise
 LEAD, RAMP = 25, 15     # close the hand this many frames before the grasp, over this many frames
 os.makedirs(OUT, exist_ok=True)
-JN = Entity(get_robot_cfg()).joint_names
+_ENT = Entity(get_robot_cfg())
+JN = _ENT.joint_names
+_M = _ENT.spec.compile(); _D = mujoco.MjData(_M)
+_QA = {_M.joint(i).name: _M.jnt_qposadr[i] for i in range(_M.njnt)}
+_FREE = [_M.joint(i).name for i in range(_M.njnt) if _M.jnt_type[i] == 0][0]
+SNAP_GAP = 0.004        # bottle surface this far off the palm site
+SNAP_RAMP = 10          # frames to blend the bottle onto the palm after a grasp / off it after a release
+
+
+def palm_frames(mot, side):
+    """Reference palm site position (T,3) and inward palm normal (T,3) of one robot motion."""
+    T = len(mot['joint_pos']); P = np.zeros((T, 3)); N = np.zeros((T, 3)); n = -1.0 if side == 'left' else 1.0
+    qi = [(_QA[j], k) for k, j in enumerate(mot['joint_names']) if j in _QA]; a = _QA[_FREE]
+    sid = _M.site(f'{side}_hand_palm_site').id
+    for t in range(T):
+        _D.qpos[:] = 0; _D.qpos[a:a + 3] = mot['root_pos_w'][t]; _D.qpos[a + 3:a + 7] = mot['root_quat_w'][t]
+        for adr, k in qi: _D.qpos[adr] = mot['joint_pos'][t, k]
+        mujoco.mj_kinematics(_M, _D)
+        P[t] = _D.site_xpos[sid]; N[t] = n * _D.site_xmat[sid].reshape(3, 3)[:, 1]
+    return P, N
 J29 = [n for n in JN if '_hand_' not in n]
 
 
@@ -94,6 +115,25 @@ def main(takes):
                 vals = hh[holds & (hh[:, r] >= 0), r]
                 hh[holds & (hh[:, r] < 0), r] = np.bincount(vals).argmax() if len(vals) else 1
         grip = grip_schedule(hh)
+        # The retarget leaves the reference palm 1-2 cm from the bottle AXIS (inside a 3.6 cm-radius bottle): no
+        # simulated hand can follow that. While a robot holds, put the bottle against its palm instead (centre one
+        # radius + SNAP_GAP out along the palm normal); average when both hold; blend over SNAP_RAMP frames.
+        mots = {n: np.load(f'{OUT}/{t}_{n}.npz') for n in ('C', 'H')}
+        snap = np.zeros_like(pos); wsum = np.zeros(T)
+        for r, n in enumerate(('C', 'H')):
+            for s_, side in enumerate(('left', 'right')):
+                on = (hh[:, r] == s_).astype(float)
+                if not on.any(): continue
+                P, Nn = palm_frames(mots[n], side)
+                w = np.convolve(on, np.ones(SNAP_RAMP) / SNAP_RAMP, 'same')
+                ax = R.from_quat(quat[:, [1, 2, 3, 0]]).apply([0, 0, 1])          # bottle axis
+                Nh = Nn - (Nn * ax).sum(1, keepdims=True) * ax                    # palm normal, across the axis only
+                Nh /= np.linalg.norm(Nh, axis=1, keepdims=True).clip(1e-6)
+                snap += w[:, None] * (P + Nh * (B_RADIUS + SNAP_GAP)); wsum += w
+        k = np.clip(wsum, 0, 1)
+        moved = np.linalg.norm(snap / np.maximum(wsum, 1e-6)[:, None] - pos, axis=1)[wsum > 0.99]
+        pos = np.where(wsum[:, None] > 0, (1 - k)[:, None] * pos + k[:, None] * snap / np.maximum(wsum, 1e-6)[:, None], pos)
+        print(f'{t}: bottle snapped to the holding palm, moved {moved.mean() * 100:.1f} cm on average' if len(moved) else f'{t}: no holds')
         rest = pos[holder == -1] if (holder == -1).any() else pos[[0]]
         top = float(np.median(rest[:, 2])) - B_HALF
         span = np.r_[rest[:, :2], pos[[0, -1], :2]]   # the table also covers the final spot (end-offset goal)

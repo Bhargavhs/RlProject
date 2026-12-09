@@ -89,3 +89,22 @@ finger-direction fix, has **not** been re-tested in the fixed rig yet.
 - palm_contact 1.5 -> 3.0, palm_approach 2.0 -> 4.0.
 - New `bottle_lift` (weight 3.0): while the reference says the bottle is held, its height above its resting height on
   the pads, saturating at 10 cm.
+- **Result (6,000 iterations):** 0/11, body error C 4.2 / H 4.6 cm, palm gap 6-23 cm (worse than dex3_v1).
+  Training showed lift reward 0.31: the policy bumped the bottle up without holding it.
+
+## Reference check: the retargeted hand sits INSIDE the bottle
+`tests/ref_palm_gap.py` (forward kinematics of the reference motions, Dex3 palm site vs the bottle path):
+- During holds, C's reference palm is **1.0-2.2 cm** from the bottle axis (takes 01, 03, 05, 09), i.e. 1.4-2.6 cm
+  *inside* the 3.6 cm-radius bottle; H's is 3.3-4.3 cm on average but swings to 10 cm. The retarget's contact fix
+  pulls the scaled human wrist onto the bottle centre line; the robot palm sits ~2 cm off the wrist, so it lands
+  in the bottle. A simulated hand can't follow that path without shoving the bottle away. The 0.85-0.89 body
+  scale isn't the cause: the bottle path is scaled the same way (root_scale 0.865-0.869).
+- **Fix (prep.py):** while a robot holds, the reference bottle is placed against its palm: centre = palm site +
+  (radius + 4 mm) along the palm normal projected across the bottle axis, averaged when both hold, blended over
+  10 frames. This moves the hold-time bottle path 6-9 cm. After it, the palm sits 3.2-3.6 cm from the axis
+  on average (target 4.0; lower values are the hand-over and blend frames).
+- Zero-residual check after the fix: body C 2.3 / H 1.4 cm.
+
+## `handover_residual_dex3_v3` (6,000 iterations, started 2026-12-09)
+- Bottle reference snapped to the palm (above).
+- `bottle_lift` now only pays while a holding palm is within ~3 cm of the bottle (x `palm_contact` std 3 cm).

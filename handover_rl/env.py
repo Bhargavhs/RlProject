@@ -300,7 +300,8 @@ def r_bottle_lift(env, h=0.10):
   bc = env.command_manager.get_term("bottle")
   held = (bc.holder[bc.frame] >= 0).float()
   rise = env.scene["bottle"].data.root_link_pos_w[:, 2] - (bc.table_top_w + B_HALF)
-  return held * (rise / h).clamp(0, 1)
+  # only while a holding palm is on the bottle: dex3_v2 earned this by bumping the bottle up with an open hand
+  return held * (rise / h).clamp(0, 1) * r_palm_contact(env, std=0.03)
 
 
 def r_bottle_upright(env):

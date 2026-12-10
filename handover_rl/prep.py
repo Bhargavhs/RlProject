@@ -28,6 +28,7 @@ JN = _ENT.joint_names
 _M = _ENT.spec.compile(); _D = mujoco.MjData(_M)
 _QA = {_M.joint(i).name: _M.jnt_qposadr[i] for i in range(_M.njnt)}
 _FREE = [_M.joint(i).name for i in range(_M.njnt) if _M.jnt_type[i] == 0][0]
+HOLD_REACH = 0.15       # a hold counts only while the holding palm is this close to the tracked bottle centre
 SNAP_GAP = 0.004        # bottle surface this far off the palm site
 SNAP_RAMP = 10          # frames to blend the bottle onto the palm after a grasp / off it after a release
 
@@ -151,17 +152,37 @@ def main(takes):
             if holds.any() and (hh[holds, r] < 0).any():   # holder without a hand label: use its most common hand
                 vals = hh[holds & (hh[:, r] >= 0), r]
                 hh[holds & (hh[:, r] < 0), r] = np.bincount(vals).argmax() if len(vals) else 1
+        # A hold label can start before the reference hand gets to the bottle (take_09: H "holds" from frame 12, its
+        # palm 59 cm away until frame ~30) or outlast it; snapping the bottle to that palm then teleports it. Trim each
+        # hold to where the holding palm is within HOLD_REACH of the tracked bottle; drop holds it never reaches.
+        mots = {n: np.load(f'{OUT}/{t}_{n}.npz') for n in ('C', 'H')}
+        palms = {(r, s_): palm_frames(mots[n], side) for r, n in enumerate(('C', 'H')) for s_, side in enumerate(('left', 'right'))}
+        trimmed = 0
+        for r in range(2):
+            on = hh[:, r] >= 0; cut = np.r_[0, np.nonzero(np.diff(on.astype(int)))[0] + 1, T]
+            for a, b in zip(cut[:-1], cut[1:]):
+                if not on[a]: continue
+                d = np.array([np.linalg.norm(palms[(r, hh[f, r])][0][f] - pos[f]) for f in range(a, b)])
+                ok = np.nonzero(d < HOLD_REACH)[0]
+                a2, b2 = (a + ok[0], a + ok[-1] + 1) if len(ok) else (b, b)
+                hh[a:a2, r] = -1; hh[b2:b, r] = -1; trimmed += (a2 - a) + (b - b2)
+        c_on, h_on = hh[:, 0] >= 0, hh[:, 1] >= 0
+        holder = np.where(c_on & h_on, 2, np.where(c_on, 0, np.where(h_on, 1, -1)))
+        # while nobody holds, the bottle stands still (the tracked path drifts 5-15 cm on the table between holds)
+        cut = np.r_[0, np.nonzero(np.diff(holder))[0] + 1, T]
+        for a, b in zip(cut[:-1], cut[1:]):
+            if holder[a] < 0: pos[a:b] = np.median(pos[a:b], 0)
+        print(f'{t}: hold labels trimmed by {trimmed} frames (palm not within {HOLD_REACH * 100:.0f} cm of the bottle)')
         grip = grip_schedule(hh)
         # The retarget leaves the reference palm 1-2 cm from the bottle AXIS (inside a 3.6 cm-radius bottle): no
         # simulated hand can follow that. While a robot holds, put the bottle against its palm instead (centre one
         # radius + SNAP_GAP out along the palm normal); average when both hold; blend over SNAP_RAMP frames.
-        mots = {n: np.load(f'{OUT}/{t}_{n}.npz') for n in ('C', 'H')}
         snap = np.zeros_like(pos); wsum = np.zeros(T)
         for r, n in enumerate(('C', 'H')):
             for s_, side in enumerate(('left', 'right')):
                 on = (hh[:, r] == s_).astype(float)
                 if not on.any(): continue
-                P, Nn = palm_frames(mots[n], side)
+                P, Nn = palms[(r, s_)]
                 w = np.convolve(on, np.ones(SNAP_RAMP) / SNAP_RAMP, 'same')
                 ax = R.from_quat(quat[:, [1, 2, 3, 0]]).apply([0, 0, 1])          # bottle axis
                 Nh = Nn - (Nn * ax).sum(1, keepdims=True) * ax                    # palm normal, across the axis only

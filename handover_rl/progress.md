@@ -134,3 +134,14 @@ dex3_v4 (table placement + solid tabletop) started right after, `train_residual_
 - Palm gap 1.1-4.2 cm on 9 of 11 takes (v3: 2.3-8); takes 02 and 07 reach 404/448 and 365/376 frames.
 - Body error C 4.5 / H 3.3 cm. Take 09 still ends at frame 10. Training: episode length 322, palm_contact 0.54.
 - Renders: `renders/dex3_v4_handover_residual/` (take_05_final, take_10_final).
+
+## Take 09 fix and `handover_residual_dex3_v5` (placement; 6,000 iterations, started 2026-12-09)
+- **Why take 09 ended at frame 10:** its first hold label (H, from frame 12) starts ~18 frames before H's palm reaches
+  the bottle (59 cm away at frame 12, 6 cm at frame 30). Snapping the bottle to that palm teleported the reference,
+  and the bottle_lost check ended the episode.
+- **Fix (prep.py):** each hold is trimmed to the frames where the holding palm is within 15 cm of the tracked bottle
+  (take_09: 13 frames, take_04: 14, others 0); while nobody holds, the bottle reference stands still at the
+  segment's median (the tracked path drifted 5-15 cm on the table). Zero residual: take_09 now runs 92 frames like
+  the others; mean body C 2.8 / H 2.2 cm.
+- **Placement reward** `bottle_place` (weight 6): after the last put-down, the bottle within ~4 cm of its goal
+  and upright. Success needs < 5 cm at the end; v4 set it down 9-10 cm off.

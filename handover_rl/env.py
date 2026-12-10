@@ -307,6 +307,15 @@ def r_bottle_lift(env, h=0.10):
   return held * (rise / h).clamp(0, 1) * r_palm_contact(env, std=0.03)
 
 
+def r_bottle_place(env, std=0.04):
+  """After the last put-down (carry phase 1, nobody holds): the bottle at its goal spot, upright. Success needs it
+  within 5 cm at the end; dex3_v4 carried it through takes 05 / 10 but set it down 9-10 cm off."""
+  bc = env.command_manager.get_term("bottle")
+  done = ((bc.phase[bc.frame] >= 1) & (bc.holder[bc.frame] < 0)).float()
+  e = (env.scene["bottle"].data.root_link_pos_w - bc.target_pos_w).norm(dim=-1)
+  return done * torch.exp(-(e / std) ** 2) * r_bottle_upright(env)
+
+
 def r_bottle_upright(env):
   b = env.scene["bottle"].data
   up = quat_apply(b.root_link_quat_w, torch.tensor([0.0, 0, 1], device=env.device).expand(env.num_envs, 3))
@@ -383,7 +392,7 @@ def handover_env_cfg(takes: list[str], data_dir: str, num_envs: int = 1024, play
     rw[f"body_ori{sfx}"] = R(tmdp.motion_relative_body_orientation_error_exp, 0.5, command_name=mn, std=0.4)
     rw[f"root_pos{sfx}"] = R(tmdp.motion_global_anchor_position_error_exp, 0.5, command_name=mn, std=0.3)
   rw.update(bottle_track=R(r_bottle_track, 3.0, std=0.1), bottle_track_fine=R(r_bottle_track, 2.0, std=0.03),
-            palm_contact=R(r_palm_contact, 3.0), palm_approach=R(r_palm_contact, 4.0, std=0.12), bottle_lift=R(r_bottle_lift, 3.0), upright=R(r_bottle_upright, 0.5),
+            palm_contact=R(r_palm_contact, 3.0), palm_approach=R(r_palm_contact, 4.0, std=0.12), bottle_lift=R(r_bottle_lift, 3.0), bottle_place=R(r_bottle_place, 6.0), upright=R(r_bottle_upright, 0.5),
             free_hand_clear=R(r_free_hand_clear, -0.5), residual_l2=R(r_residual_l2, -0.02),
             action_rate=R(mdp.action_rate_l2, -0.005))
   cfg.rewards = rw

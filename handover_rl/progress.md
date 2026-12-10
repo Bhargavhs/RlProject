@@ -158,3 +158,16 @@ dex3_v4 (table placement + solid tabletop) started right after, `train_residual_
 - Keeps v5's data fixes (hold labels trimmed to palm reach, still bottle at rest).
 - `bottle_place` weight 6 -> 2: at 6, v5 handovers fell apart before the end (no take completed at 5,999).
 - Milestones every 1,000 iterations (`jobs/milestones.sh`).
+
+## Take 57 (not in training): pipeline run, start-of-take fixes in prep.py
+- Ran the full pipeline on take_57 (footage only before): MaMMA + YOLO/SAM 2 bottle (IoU 0.86 / 0.75 / 0.91) in
+  ~11 min, retarget, prep, then eval / render with dex3_v4 (5,000, 5,999) and dex3_v5 (5,999). Renders in
+  `renders/take_57/` (first pass) and `renders/take_57/fixed/` (after the fixes below).
+- Take 57 is recorded from the pickup on: C "holds" from frame 0 and the bottle rises 25 cm in the first second.
+  All models lost it at frame 28. Three prep fixes (they also apply to the training takes on the next prep):
+  1. a hold that starts while the bottle is still on the table starts once it has risen 2 cm (`LIFT_START`);
+  2. a take whose first hold is before frame 50 gets a 50-frame still lead-in (first pose, bottle resting) (`PAD_START`);
+  3. a resting bottle stands where the hand will grasp it (the palm-snapped spot at the next hold's start), or where
+     it was let go: the tracked spot is inside the retargeted hand, and a reset there shoves the bottle away.
+- After the fixes: dex3_v5 grasps it (palm gap 0.7 cm) and reaches frame 91 / 371 (was 28); dex3_v4 46-56.
+  Unseen-take tracking: body C 2.8-4.2 / H 2.7-3.3 cm.

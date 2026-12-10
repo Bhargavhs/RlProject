@@ -28,6 +28,8 @@ JN = _ENT.joint_names
 _M = _ENT.spec.compile(); _D = mujoco.MjData(_M)
 _QA = {_M.joint(i).name: _M.jnt_qposadr[i] for i in range(_M.njnt)}
 _FREE = [_M.joint(i).name for i in range(_M.njnt) if _M.jnt_type[i] == 0][0]
+PAD_START = 50          # frames of still lead-in for a take whose first hold comes earlier than this
+LIFT_START = 0.02       # a pickup starts once the bottle is this far above where it stood
 HOLD_REACH = 0.15       # a hold counts only while the holding palm is this close to the tracked bottle centre
 SNAP_GAP = 0.004        # bottle surface this far off the palm site
 SNAP_RAMP = 10          # frames to blend the bottle onto the palm after a grasp / off it after a release
@@ -123,9 +125,19 @@ def main(takes):
     for t in takes:
         p = np.load(f'{GMR}/{t}/g1_pair.npz')
         if 'bottle_pos_w' not in p: print(t, 'no bottle track: skipped'); continue
+        # a take recorded from the pickup on (take_57: held from its first frames) gets a still lead-in: PAD_START
+        # frames of its first pose with the bottle on the table, so the hand has time to close before the lift
+        T0 = len(np.load(f'{MOT}/{t}_C.npz')['joint_pos']); fps0 = float(p['fps'])
+        h50 = p['bottle_holder'][np.clip(np.round(np.arange(T0) / 50 * fps0).astype(int), 0, len(p['bottle_holder']) - 1)]
+        pad = PAD_START if (h50 >= 0).any() and np.argmax(h50 >= 0) < PAD_START else 0
+        if pad: print(f'{t}: first hold at frame {np.argmax(h50 >= 0)}: {pad}-frame still lead-in added')
         for n in ('C', 'H'):
             m = dict(np.load(f'{MOT}/{t}_{n}.npz'))
             assert list(m['joint_names']) == J29, (t, n)
+            for k, v in list(m.items()):
+                if isinstance(v, np.ndarray) and v.ndim >= 1 and len(v) == T0 and k != 'joint_names':
+                    lead = np.zeros_like(v[:pad]) if k.endswith('_vel') or 'vel' in k else np.repeat(v[:1], pad, 0)
+                    m[k] = np.concatenate([lead, v])
             T = len(m['joint_pos'])
             for k in ('joint_pos', 'joint_vel'):
                 full = np.zeros((T, len(JN)), np.float32)
@@ -133,7 +145,7 @@ def main(takes):
                 m[k] = full
             m['joint_names'] = np.array(JN)
             np.savez(f'{OUT}/{t}_{n}.npz', **m)
-        fps = float(p['fps']); ts = np.arange(len(p['bottle_pos_w'])) / fps; tt = np.arange(T) / 50.0
+        fps = float(p['fps']); ts = np.arange(len(p['bottle_pos_w'])) / fps; tt = np.clip(np.arange(T) - pad, 0, None) / 50.0
         pos = np.stack([np.interp(tt, ts, p['bottle_pos_w'][:, k]) for k in range(3)], 1)
         q = p['bottle_quat_w']; quat = Slerp(ts, R.from_quat(q[:, [1, 2, 3, 0]]))(np.clip(tt, 0, ts[-1])).as_quat()[:, [3, 0, 1, 2]]
         # bottle_pos_w is the bottle's BASE (bottle_traj 'pos'); the sim body sits at its centre, half a (scaled)
@@ -166,6 +178,17 @@ def main(takes):
                 ok = np.nonzero(d < HOLD_REACH)[0]
                 a2, b2 = (a + ok[0], a + ok[-1] + 1) if len(ok) else (b, b)
                 hh[a:a2, r] = -1; hh[b2:b, r] = -1; trimmed += (a2 - a) + (b - b2)
+        # A hold that starts while the bottle still stands on the table (take_57 is recorded from the pickup on, held
+        # from frame 0) starts only once the bottle has risen LIFT_START above its resting height: before that it rests,
+        # so the episode starts with the bottle on the table and the hand gets its closing ramp.
+        z0 = pos[0, 2]
+        for r in range(2):
+            on = hh[:, r] >= 0; cut = np.r_[0, np.nonzero(np.diff(on.astype(int)))[0] + 1, T]
+            for a, b in zip(cut[:-1], cut[1:]):
+                if not on[a] or pos[a, 2] > z0 + LIFT_START or ((hh[a, 1 - r] >= 0) if a < T else False): continue
+                up = np.nonzero(pos[a:b, 2] > z0 + LIFT_START)[0]
+                a2 = a + up[0] if len(up) else b
+                hh[a:a2, r] = -1; trimmed += a2 - a
         c_on, h_on = hh[:, 0] >= 0, hh[:, 1] >= 0
         holder = np.where(c_on & h_on, 2, np.where(c_on, 0, np.where(h_on, 1, -1)))
         # while nobody holds, the bottle stands still (the tracked path drifts 5-15 cm on the table between holds)
@@ -192,6 +215,14 @@ def main(takes):
         moved = np.linalg.norm(snap / np.maximum(wsum, 1e-6)[:, None] - pos, axis=1)[wsum > 0.99]
         pos = np.where(wsum[:, None] > 0, (1 - k)[:, None] * pos + k[:, None] * snap / np.maximum(wsum, 1e-6)[:, None], pos)
         print(f'{t}: bottle snapped to the holding palm, moved {moved.mean() * 100:.1f} cm on average' if len(moved) else f'{t}: no holds')
+        # a resting bottle stands where the hand will grasp it (the snapped spot at the next hold's start) or where it
+        # was let go (the snapped spot at the last hold's end): the tracked spot is where the retargeted palm is, i.e.
+        # inside the hand, and a reset there shoves the bottle away (take_57 starts with C's hand at the bottle)
+        cut = np.r_[0, np.nonzero(np.diff(holder))[0] + 1, T]
+        for a, b in zip(cut[:-1], cut[1:]):
+            if holder[a] >= 0: continue
+            src = b + SNAP_RAMP if b < T else (a - 1 if a > 0 else None)
+            if src is not None: pos[a:b, :2] = pos[min(src, T - 1), :2]
         rest = pos[holder == -1] if (holder == -1).any() else pos[[0]]
         top = float(np.median(rest[:, 2])) - B_HALF
         span = np.r_[rest[:, :2], pos[[0, -1], :2]]   # the table also covers the final spot (end-offset goal)

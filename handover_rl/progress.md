@@ -179,3 +179,8 @@ dex3_v4 (table placement + solid tabletop) started right after, `train_residual_
 - Guard: termination `bad_state` (non-finite or > 1 km / > 1 km/s root state of a robot or the bottle) resets that
   env, and the wrapper zeroes NaNs in that step's obs / reward.
 - Resumed from v6 `model_1000.pt` for 5,000 more iterations (same data as v6: takes 01-11 not re-prepped).
+
+### dex3_v6b final (4,999): 5/11 SUCCESS
+- 02 (2.8 cm), 03 (0.5), 06 (4.7), 08 (2.9), 10 (4.5); 09 / 11 just miss (5.3 / 5.6); 01 / 07 end 8.9 / 19.0;
+  04 / 05 drop the bottle (frame 99 / 153). Body C 4.9 / H 3.6 cm. No bad_state resets fired.
+- Renders of the successful takes + take 05 in `renders/dex3_v6b/`.

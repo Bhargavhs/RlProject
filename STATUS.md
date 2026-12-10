@@ -1,6 +1,6 @@
 # Two-G1 Bottle Handover: Results and Code Status
 
-*As of 2026-12-09 evening. Branch `soma-export-intermimic-credits`. Use this file as the source for the paper and the slides. Each number below comes from an eval file or log named in that section.*
+*As of 2026-12-10. Branch `soma-export-intermimic-credits`. Use this file as the source for the paper and the slides. Each number below comes from an eval file or log named in that section.*
 
 ## 1. Summary
 
@@ -8,10 +8,10 @@
 - **Done: whole-body motion tracking.**
   - A single tracking policy reproduces all 11 recorded handovers on both robots.
   - Mean body-position error is **1.53 cm**.
-- **Not done yet: the bottle handover itself.**
+- **Bottle handover: working on 5 of 11 takes.**
   - A second "residual" policy adds small corrections to the arms and fingers so the robots handle a real, simulated bottle.
-  - It has not yet completed a handover in any take. The best runs bring a palm to within about 3–8 cm of the bottle and keep it on its stand, but never lift and pass it.
-  - Six residual runs so far. In the latest (Dex3 v4) the bottle is handed over and carried to the end of the take in 2 of 11 takes, ending 9–10 cm from its goal; the strict success test (within 5 cm) is still 0/11.
+  - Latest run (Dex3 v6, warm-started from v4): the bottle is picked up, handed over and set down **within 5 cm of its goal in 5 of 11 takes** (02, 03, 06, 08, 10; final error 0.5–4.7 cm). Four more takes run to the end but miss (5.3–19 cm); two (04, 05) still drop the bottle.
+  - Eight residual runs so far; every earlier run had 0/11 at its final checkpoint.
 
 ## 2. Pipeline
 
@@ -42,7 +42,7 @@ All 11 takes, 10,000 iterations. Log `supermimic/logs/SuperMimic-GenCoord-G1/202
 
 ### 3.2 Residual handover stage (in progress)
 
-**Success** means the bottle follows its recorded path through the handover and ends within 30 cm of its final position.
+**Success** means the bottle follows its recorded path through the handover and ends within 5 cm of its final position.
 
 **Body error** is the tracking error while the residual is running. For comparison, with zero residual it is C 2.0 / H 1.1 cm with the Inspire-style hands and C 2.2 / H 1.4 cm with Dex3.
 
@@ -57,8 +57,10 @@ All runs use 1024 parallel environments and train for about 2 h on REAL-1, a sin
 | Dex3 v2 | Dex3 | stronger palm rewards, new reward for lifting the bottle | 6,000 | 0/11 | 4.2 / 4.6 | 6–23 cm on 10 of 11 takes (take 01: 110 cm) | In training, hands touch the bottle and lift it a little (contact and lift rewards 0.31); in eval the bottle stays within 2–5 cm of its path but is never carried |
 | Dex3 v3 | Dex3 | reference bottle moved against the holding palm (the retargeted palm sat inside the bottle); lift reward needs palm contact | 6,000 | 0/11 | 4.0 / 4.5 | **2.3–8 cm on 9 of 11 takes** (take 08: 2.3, take 10: 2.7) | Closest yet: C's palm on the bottle and closed during holds; bottle slips and is not carried |
 | Dex3 v4 | Dex3 | per-take table placement clear of the reference, solid tabletop (hands + bottle), offsets 8 cm | 6,000 | 0/11 strict (final < 5 cm); **2/11 carried to the end** (takes 05, 10: final 10.0 / 8.6 cm) | 4.5 / 3.3 | **1.1–4.2 cm on 9 of 11 takes** | First complete handovers: bottle carried and passed through the whole take on takes 05 and 10, but set down 9–10 cm from the goal |
-| Dex3 v5 | Dex3 | hold labels trimmed to palm reach (fixes take 09), still bottle at rest, placement reward | 6,000 | 0/11 (none run to the end at 5,999; takes 03, 11 at 5,000, ending ~26 cm off) | 4.0 / 3.6 | 1.7–3.3 cm on 7 of 11 takes | Take 09 now runs 341 frames (was 10); hands reach the bottle more consistently, but no complete handover. Run 4 remains the best |
+| Dex3 v5 | Dex3 | hold labels trimmed to palm reach (fixes take 09), still bottle at rest, placement reward | 6,000 | 0/11 (none run to the end at 5,999; takes 03, 11 at 5,000, ending ~26 cm off) | 4.0 / 3.6 | 1.7–3.3 cm on 7 of 11 takes | Take 09 now runs 341 frames (was 10); hands reach the bottle more consistently, but no complete handover |
+| **Dex3 v6** | Dex3 | warm start from v4 `model_5000`, placement weight 2 (was 6 in v5); crashed on a NaN at ~1,295, resumed from its 1,000 checkpoint with a blow-up guard (`v6b`) | 1,000 + 5,000 | **5/11** (02: 2.8, 03: 0.5, 06: 4.7, 08: 2.9, 10: 4.5 cm); 9/11 run to the end | 4.9 / 3.6 | **0.4–1.5 cm** on the 5 successes | **Best run.** Complete handovers with accurate placement. Takes 04 and 05 drop the bottle (frame 99 / 153); 09 and 11 just miss (5.3 / 5.6 cm) |
 
+- Dex3 v6 renders of each successful take (MP4 + GIF) and the failing take 05 are in `renders/dex3_v6b/` (`take_XX_it4999.*`, eval in `eval_final_summary.txt`).
 - Each run has its own render and eval folder under `renders/<run>/`, for example `take_05_final.mp4` and `eval_final.json`.
 - A full log of the runs and the reasons for each change is in `handover_rl/progress.md`.
 
@@ -77,7 +79,7 @@ All runs use 1024 parallel environments and train for about 2 h on REAL-1, a sin
 
 0. **The retargeted reference hand is inside the bottle.** During holds, C's reference palm was 1.0–2.2 cm from the bottle axis (radius 3.6 cm). The retarget's contact fix pulls the scaled human wrist onto the bottle centre line and the robot palm sits about 2 cm off the wrist. Scaling is not the cause (body and bottle use the same 0.865–0.869 root scale). Fixed in `prep.py` by moving the hold-time reference bottle against the palm (6–9 cm shift); measured with `handover_rl/tests/ref_palm_gap.py`.
 
-1. **No handover yet:** 0/11 in every residual run. The policy approaches the bottle but has not learned to close the hand at the right moment and lift.
+1. **Handover not yet reliable:** 5/11 in Dex3 v6 (every earlier run: 0/11). Takes 04 and 05 drop the bottle early; 01 and 07 carry it but set it down 9–19 cm off. Warm-starting from the previous best run was what made the difference.
 2. **Tracking gets worse with the residual:** body error rises from about 1–2 cm to about 3–4.5 cm. The policy bends the robots away from the recorded motion to reach the bottle without getting the handover in return.
 3. **Bugs found along the way.** Worth stating in the paper as lessons learned:
    - The bottle-track position is the bottle's **base**, not its centre. This put the simulated bottle 11 cm low (v1).

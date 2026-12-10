@@ -193,7 +193,7 @@ def main():
   ap.add_argument('mode', choices=['smoke', 'train', 'eval', 'render'])
   ap.add_argument('--tracker', required=True); ap.add_argument('--takes', default='')
   ap.add_argument('--num_envs', type=int, default=1024); ap.add_argument('--iters', type=int, default=6000)
-  ap.add_argument('--max_offset', type=float, default=0.15); ap.add_argument('--run_name', default='handover_residual')
+  ap.add_argument('--max_offset', type=float, default=0.08); ap.add_argument('--run_name', default='handover_residual')
   ap.add_argument('--policy', default=None, help='eval: model_*.pt'); ap.add_argument('--offsets', default=None,
                                                                                    help='eval: sx,sy,ex,ey metres')
   ap.add_argument('--out', default=None)
@@ -235,24 +235,23 @@ TABLE_H = 0.725   # scan height (m): the mesh spans z 0..0.725, x +-0.846, y +-0
 
 
 def _with_table(e, bc, m):
-  """Render-only model: the scene plus the scanned rolling table (visual, no collisions; physics still uses the two
-  bottle-only pads). Its pose was not tracked: it is scaled so its top matches the bottle's resting height, centred
-  between the start and end resting spots, long side along the line between them."""
+  """Render-only model: the scanned rolling table at the take's pose (prep.py place_table) in place of the plain
+  physics slab; the slab still does the physics (bottle and hands only)."""
   import mujoco
   if not os.path.exists(TABLE_OBJ): print('no table mesh at', TABLE_OBJ); return m
-  sp = e.scene.spec.copy()
-  p0, p1 = (pd.data.root_link_pos_w[0].cpu().numpy() for pd in bc.pads)
-  top = float(bc.table_top_w[0]); k = top / TABLE_H; c = (p0 + p1) / 2; yaw = np.arctan2(*(p1 - p0)[[1, 0]])
+  sp = e.scene.spec.copy(); c = int(bc.clip[0])
+  top = float(bc.table_top_w[0]); k = top / TABLE_H; yaw = float(bc.table_yaw[c])
+  xy = (bc.table_c[c] + e.scene.env_origins[0, :2]).cpu().numpy()
   # the scan has 64 'o' parts and MuJoCo's OBJ reader keeps only the first one's faces: strip the part lines
   merged = '/tmp/hr_table_merged.obj'
   with open(TABLE_OBJ) as fi, open(merged, 'w') as fo:
     fo.writelines(l for l in fi if not l.startswith(('o ', 'g ', 'usemtl ', 'mtllib ', 's ')))
   sp.add_mesh(name='table_scan', file=merged, scale=[k, k, k])
-  b = sp.worldbody.add_body(name='table_scan', pos=[c[0], c[1], top - TABLE_H * k], quat=[np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)])
+  b = sp.worldbody.add_body(name='table_scan', pos=[xy[0], xy[1], top - TABLE_H * k], quat=[np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)])
   b.add_geom(type=mujoco.mjtGeom.mjGEOM_MESH, meshname='table_scan', contype=0, conaffinity=0, mass=0,
              density=0, rgba=[0.55, 0.45, 0.35, 1], group=1)
-  for g in sp.geoms:   # hide the pads in the render: the table stands in for them
-    if g.name and g.name.endswith('pad_collision'): g.rgba = [0, 0, 0, 0]
+  for g in sp.geoms:
+    if g.name and g.name.endswith('table_collision'): g.rgba = [0, 0, 0, 0]
   return sp.compile()
 
 

@@ -108,3 +108,17 @@ finger-direction fix, has **not** been re-tested in the fixed rig yet.
 ## `handover_residual_dex3_v3` (6,000 iterations, started 2026-12-09)
 - Bottle reference snapped to the palm (above).
 - `bottle_lift` now only pays while a holding palm is within ~3 cm of the bottle (x `palm_contact` std 3 cm).
+
+## Table: placement and a solid tabletop (for the run after dex3_v3)
+- **Why the robots walked through the table:** the scanned table's pose wasn't tracked; the render centred it
+  between the bottle's start and end spots, and the reference motion's legs / hips are inside that footprint.
+- **Placement (prep.py `place_table`):** per take, a grid search over yaw (+-30 deg around the start->end line) and
+  centre shift (+-40 / +-35 cm) keeps both bottle spots 12 cm inside the edge and minimises the summed depth of
+  reference body points inside the footprint below the top. Overlap: take_01 155 -> 14, take_09 112 -> 5,
+  take_05 64 -> 0.1, take_03 / take_10 -> 0 (sum over every 2nd frame of both robots' bodies, metres).
+  Stored in `take_XX_bottle.npz` as `table_c`, `table_yaw`, `table_k`.
+- **Solid tabletop (env.py):** one slab (the scan's top at robot scale, 1.39 x 0.62 m) replaces the two pads;
+  it collides with the bottle and the **hands**, not the bodies (the frozen tracker can't step around a table).
+  Start/end offsets 15 -> 8 cm so the spots stay on the top.
+- **Renders** draw the scanned table at that pose.
+- Zero-residual check: body C 2.9 / H 2.2 cm (pads: 2.3 / 1.4); the extra error is hands catching the top's edge.

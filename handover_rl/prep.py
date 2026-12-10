@@ -32,6 +32,43 @@ SNAP_GAP = 0.004        # bottle surface this far off the palm site
 SNAP_RAMP = 10          # frames to blend the bottle onto the palm after a grasp / off it after a release
 
 
+TABLE_H, TABLE_HALF = 0.725, (0.846, 0.375)   # scanned rolling table: height, half length / width (m)
+SPOT_MARGIN = 0.12     # bottle spots stay this far inside the table edge (radius + room for the start/end offsets)
+
+
+def body_points(mot, step=2):
+    """Reference body positions of one robot, every step-th frame: (n, 3)."""
+    a = _QA[_FREE]; qi = [(_QA[j], k) for k, j in enumerate(mot['joint_names']) if j in _QA]; out = []
+    for t in range(0, len(mot['joint_pos']), step):
+        _D.qpos[:] = 0; _D.qpos[a:a + 3] = mot['root_pos_w'][t]; _D.qpos[a + 3:a + 7] = mot['root_quat_w'][t]
+        for adr, k in qi: _D.qpos[adr] = mot['joint_pos'][t, k]
+        mujoco.mj_kinematics(_M, _D); out.append(_D.xpos[1:].copy())
+    return np.concatenate(out)
+
+
+def place_table(pts, s0, s1, top):
+    """Table pose (centre xy, yaw, scale) that keeps both bottle spots on the top and the reference bodies out of
+    the table: grid over yaw (+-30 deg around the start->end line) and a shift of the centre; cost = summed depth of
+    body points that are inside the footprint below the top. Returns (pose, cost, cost of the plain centred pose)."""
+    k = top / TABLE_H; hx, hy = TABLE_HALF[0] * k, TABLE_HALF[1] * k
+    pts = pts[pts[:, 2] < top + 0.02][:, :2]; mid = (s0 + s1) / 2; y0 = np.arctan2(*(s1 - s0)[::-1])
+
+    def cost(c, yaw):
+        R_ = np.array([[np.cos(yaw), np.sin(yaw)], [-np.sin(yaw), np.cos(yaw)]])
+        sp = (np.stack([s0, s1]) - c) @ R_.T
+        if (np.abs(sp) > [hx - SPOT_MARGIN, hy - SPOT_MARGIN]).any(): return np.inf
+        l = (pts - c) @ R_.T; depth = np.minimum(hx - np.abs(l[:, 0]), hy - np.abs(l[:, 1]))
+        return float(depth.clip(min=0).sum())
+    base = cost(mid, y0); best = (base, mid, y0)
+    for dy in np.radians(np.arange(-30, 31, 5)):
+        yaw = y0 + dy; u = np.array([np.cos(yaw), np.sin(yaw)]); v = np.array([-u[1], u[0]])
+        for a in np.arange(-0.4, 0.41, 0.05):
+            for b in np.arange(-0.35, 0.36, 0.05):
+                c = mid + a * u + b * v; cc = cost(c, yaw)
+                if cc < best[0]: best = (cc, c, yaw)
+    return (best[1], best[2], k), best[0], base
+
+
 def palm_frames(mot, side):
     """Reference palm site position (T,3) and inward palm normal (T,3) of one robot motion."""
     T = len(mot['joint_pos']); P = np.zeros((T, 3)); N = np.zeros((T, 3)); n = -1.0 if side == 'left' else 1.0
@@ -138,7 +175,11 @@ def main(takes):
         top = float(np.median(rest[:, 2])) - B_HALF
         span = np.r_[rest[:, :2], pos[[0, -1], :2]]   # the table also covers the final spot (end-offset goal)
         lo, hi = span.min(0) - 0.25, span.max(0) + 0.25
-        np.savez(f'{OUT}/{t}_bottle.npz', pos=pos.astype(np.float32), quat=quat.astype(np.float32), holder=holder,
+        pts = np.concatenate([body_points(mots[n]) for n in ('C', 'H')])
+        (tc, tyaw, tk), c1, c0 = place_table(pts, pos[0, :2], pos[-1, :2], top)
+        print(f'{t}: table placed, body overlap {c0:.1f} -> {c1:.1f} (summed depth, m)')
+        np.savez(f'{OUT}/{t}_bottle.npz', table_c=tc.astype(np.float32), table_yaw=np.float32(tyaw),
+                 table_k=np.float32(tk), pos=pos.astype(np.float32), quat=quat.astype(np.float32), holder=holder,
                  holder_hand=hh, grip=grip, table_top=top, table_xy=((lo + hi) / 2).astype(np.float32),
                  table_size=((hi - lo) / 2).astype(np.float32), fps=50.0)
         seg = np.r_[0, np.nonzero(np.diff(holder))[0] + 1]

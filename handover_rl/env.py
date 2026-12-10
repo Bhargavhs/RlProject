@@ -52,19 +52,20 @@ RESID_JOINTS = [j for j in TRACKER_ACTUATORS if 'shoulder' in j or 'elbow' in j 
 def _bottle_spec() -> mujoco.MjSpec:
   s = mujoco.MjSpec(); b = s.worldbody.add_body(name="bottle"); b.add_freejoint(name="bottle_joint")
   b.add_geom(name="bottle_collision", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[B_RADIUS, B_HALF, 0], mass=B_MASS,
-             condim=4, friction=[1.0, 0.02, 0.001], priority=1, rgba=[0.15, 0.3, 0.1, 1], contype=9, conaffinity=13)   # bodies 1, hands 4, pads 8
+             condim=4, friction=[1.0, 0.02, 0.001], priority=1, rgba=[0.15, 0.3, 0.1, 1], contype=9, conaffinity=13)   # bodies 1, hands 4, table 8
   return s
 
 
-PAD = 0.22   # half extent of a support pad (the table under the start spot / under the goal spot)
+TABLE_HALF = (0.846 * 0.82, 0.375 * 0.82)   # the scanned rolling table's top at robot scale (k = 0.815-0.83)
 
 
-def _pad_spec() -> mujoco.MjSpec:
-  """A table-top patch, top at its body origin; a whole table would collide with the robots' legs in some takes."""
-  s = mujoco.MjSpec(); b = s.worldbody.add_body(name="pad", mocap=True)
-  b.add_geom(name="pad_collision", type=mujoco.mjtGeom.mjGEOM_BOX, size=[PAD, PAD, 0.02], pos=[0, 0, -0.02],
-             condim=3, friction=[0.8, 0.02, 0.001], rgba=[0.72, 0.55, 0.36, 1],
-             contype=8, conaffinity=8)   # bit 8: touches the bottle only (not the robots, not the hands)
+def _table_spec() -> mujoco.MjSpec:
+  """The tabletop as a solid slab, top at its body origin; posed per take (prep.py place_table) at reset.
+  contype 8 / conaffinity 12: touches the bottle and the hands (bit 4), not the robots' bodies (bit 1): the frozen
+  tracker can't step around a table, and the placement keeps the reference legs clear of it."""
+  s = mujoco.MjSpec(); b = s.worldbody.add_body(name="table", mocap=True)
+  b.add_geom(name="table_collision", type=mujoco.mjtGeom.mjGEOM_BOX, size=[*TABLE_HALF, 0.02], pos=[0, 0, -0.02],
+             condim=3, friction=[0.8, 0.02, 0.001], rgba=[0.72, 0.55, 0.36, 1], contype=8, conaffinity=12)
   return s
 
 
@@ -126,7 +127,9 @@ class BottleCommand(CommandTerm):
     self.phase = torch.tensor(np.concatenate(ph), device=self.device).float()
     self.table_top = torch.tensor([float(x["table_top"]) for x in d], device=self.device)
     self.table_xy = torch.tensor(np.stack([x["table_xy"] for x in d]), device=self.device).float()
-    self.bottle = env.scene["bottle"]; self.pads = (env.scene["pad_s"], env.scene["pad_e"])
+    self.table_c = torch.tensor(np.stack([x["table_c"] for x in d]), device=self.device).float()
+    self.table_yaw = torch.tensor([float(x["table_yaw"]) for x in d], device=self.device)
+    self.bottle = env.scene["bottle"]; self.table = env.scene["table"]
     # start spot = first frame, goal spot = last frame (xy, world without env origin)
     self.spot = torch.stack([torch.stack([self.pos[e0, :2], self.pos[e1 - 1, :2]]) for e0, e1 in
                              zip(torch.cat([self.ends.new_zeros(1), self.ends[:-1]]).tolist(), self.ends.tolist())])
@@ -184,11 +187,11 @@ class BottleCommand(CommandTerm):
     q[rest] = torch.tensor([1.0, 0, 0, 0], device=self.device)
     vel = torch.zeros(k, 6, device=self.device)
     self.bottle.write_root_state_to_sim(torch.cat([p, q, vel], -1), env_ids=env_ids)
-    for j, (pad, off) in enumerate(zip(self.pads, (self.off_s, self.off_e))):
-      tp = torch.zeros(k, 7, device=self.device); tp[:, 3] = 1
-      tp[:, :2] = self.spot[self.clip[env_ids], j] + off[env_ids] + org[:, :2]
-      tp[:, 2] = self.table_top[self.clip[env_ids]] + org[:, 2]
-      pad.write_mocap_pose_to_sim(tp, env_ids=env_ids)
+    c = self.clip[env_ids]; yaw = self.table_yaw[c]
+    tp = torch.zeros(k, 7, device=self.device)
+    tp[:, :2] = self.table_c[c] + org[:, :2]; tp[:, 2] = self.table_top[c] + org[:, 2]
+    tp[:, 3] = torch.cos(yaw / 2); tp[:, 6] = torch.sin(yaw / 2)
+    self.table.write_mocap_pose_to_sim(tp, env_ids=env_ids)
 
   def _update_command(self, env_ids=None):
     lead = self._env.command_manager.get_term(self.cfg.leader)
@@ -294,8 +297,8 @@ def r_palm_contact(env, std=0.04):
 
 
 def r_bottle_lift(env, h=0.10):
-  """While the reference says someone holds the bottle: how far it is above its resting height on the pads,
-  saturating at h (10 cm). Pays for the bottle actually leaving the pads, which bottle_track alone barely does
+  """While the reference says someone holds the bottle: how far it is above its resting height on the table,
+  saturating at h (10 cm). Pays for the bottle actually leaving the table, which bottle_track alone barely does
   near the start of a hold."""
   bc = env.command_manager.get_term("bottle")
   held = (bc.holder[bc.frame] >= 0).float()
@@ -334,13 +337,12 @@ def r_residual_l2(env):
 # --------------------------------------------------------------------------- config
 
 def handover_env_cfg(takes: list[str], data_dir: str, num_envs: int = 1024, play: bool = False,
-                     fixed_offsets=None, max_offset: float = 0.15) -> ManagerBasedRlEnvCfg:
+                     fixed_offsets=None, max_offset: float = 0.08) -> ManagerBasedRlEnvCfg:
   cfg = gencoord_env_cfg(play=play)
   cfg.scene.num_envs = num_envs
   cfg.scene.env_spacing = 6.0
   cfg.scene.entities = {"robot": get_robot_cfg(), "robot2": get_robot_cfg(),
-                        "bottle": EntityCfg(spec_fn=_bottle_spec), "pad_s": EntityCfg(spec_fn=_pad_spec),
-                        "pad_e": EntityCfg(spec_fn=_pad_spec)}
+                        "bottle": EntityCfg(spec_fn=_bottle_spec), "table": EntityCfg(spec_fn=_table_spec)}
   cfg.scene.sensors = ()
   # more contacts: two robots with hands, a bottle and a table
   cfg.sim.nconmax, cfg.sim.njmax = 300, 1500   # stock: 35 / 250; both robots overlap in the compiled default pose

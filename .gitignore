@@ -32,5 +32,6 @@ __pycache__/
 *.pt
 *.pkl
 *.mp4
+renders/**/*.gif
 *.avi
 *.log

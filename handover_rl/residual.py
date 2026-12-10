@@ -121,6 +121,9 @@ class ResidualVecEnv(VecEnv):
     full = self.compose(residual)
     self.env.extras['residual_raw'] = residual.clamp(-1, 1)
     obs, rew, term, trunc, extras = self.env.step(full)
+    # a blown-up env (t_bad_state ends it) can still put NaNs in this step's obs / reward: zero them for PPO
+    obs = {k: torch.nan_to_num(v, 0.0, 0.0, 0.0) for k, v in obs.items()} if isinstance(obs, dict) else obs
+    rew = torch.nan_to_num(rew, 0.0, 0.0, 0.0)
     self._obs = obs
     extras['time_outs'] = trunc
     return self._td(obs), rew, (term | trunc).long(), extras

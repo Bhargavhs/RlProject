@@ -171,3 +171,11 @@ dex3_v4 (table placement + solid tabletop) started right after, `train_residual_
      it was let go: the tracked spot is inside the retargeted hand, and a reset there shoves the bottle away.
 - After the fixes: dex3_v5 grasps it (palm gap 0.7 cm) and reaches frame 91 / 371 (was 28); dex3_v4 46-56.
   Unseen-take tracking: body C 2.8-4.2 / H 2.7-3.3 cm.
+
+### dex3_v6 crashed (NaN) -> resumed as `handover_residual_dex3_v6b`
+- v6 at 1,000: 0/11 strict, but **4 takes run to the end** (03, 05, 08, 10; final 15.9 / 19.7 / 17.3 / **5.6 cm**),
+  palm gap 0.8-1.4 cm on those. Body C 4.6 / H 3.8 cm.
+- At iteration ~1,295 rsl_rl stopped on a NaN observation (a simulation blow-up in some env).
+- Guard: termination `bad_state` (non-finite or > 1 km / > 1 km/s root state of a robot or the bottle) resets that
+  env, and the wrapper zeroes NaNs in that step's obs / reward.
+- Resumed from v6 `model_1000.pt` for 5,000 more iterations (same data as v6: takes 01-11 not re-prepped).

@@ -331,6 +331,17 @@ def r_free_hand_clear(env):
   return pen
 
 
+def t_bad_state(env):
+  """Simulation blew up (non-finite or absurd state): end the episode so the env resets. dex3_v6 crashed at
+  iteration ~1,295 on a NaN observation (rsl_rl check_nan)."""
+  bad = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+  for n in (*ROBOTS, "bottle"):
+    d = env.scene[n].data
+    for x in (d.root_link_pos_w, d.root_link_lin_vel_w):
+      bad |= ~torch.isfinite(x).all(-1) | (x.abs() > 1e3).any(-1)
+  return bad
+
+
 def t_bottle_lost(env, max_err=0.30):
   bc = env.command_manager.get_term("bottle"); b = env.scene["bottle"].data
   e = (b.root_link_pos_w - bc.target_pos_w).norm(dim=-1)
@@ -404,6 +415,7 @@ def handover_env_cfg(takes: list[str], data_dir: str, num_envs: int = 1024, play
     "anchor_pos": TT(func=tmdp.bad_anchor_pos_z_only, params={"command_name": "motion", "threshold": 0.25}),
     "anchor_pos2": TT(func=tmdp.bad_anchor_pos_z_only, params={"command_name": "motion2", "threshold": 0.25}),
     "bottle_lost": TT(func=t_bottle_lost, params={"max_err": 0.30}),
+    "bad_state": TT(func=t_bad_state),
   }
   cfg.episode_length_s = 20.0 if not play else 1e9
   return cfg

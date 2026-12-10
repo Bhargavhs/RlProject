@@ -11,7 +11,7 @@
 - **Not done yet: the bottle handover itself.**
   - A second "residual" policy adds small corrections to the arms and fingers so the robots handle a real, simulated bottle.
   - It has not yet completed a handover in any take. The best runs bring a palm to within about 3–8 cm of the bottle and keep it on its stand, but never lift and pass it.
-  - Six residual runs so far; Dex3 v4 is training.
+  - Six residual runs so far. In the latest (Dex3 v4) the bottle is handed over and carried to the end of the take in 2 of 11 takes, ending 9–10 cm from its goal; the strict success test (within 5 cm) is still 0/11.
 
 ## 2. Pipeline
 
@@ -56,7 +56,7 @@ All runs use 1024 parallel environments and train for about 2 h on REAL-1, a sin
 | Dex3 v1 | Dex3 (7 joints per hand) | real Unitree Dex3 hand geometry | 6,000 | 0/11 | 3.9 / 4.5 | 3.4–8 cm on 9 of 11 takes | Bottle stays on its pad (drifts 2–3 cm) but is never lifted |
 | Dex3 v2 | Dex3 | stronger palm rewards, new reward for lifting the bottle | 6,000 | 0/11 | 4.2 / 4.6 | 6–23 cm on 10 of 11 takes (take 01: 110 cm) | In training, hands touch the bottle and lift it a little (contact and lift rewards 0.31); in eval the bottle stays within 2–5 cm of its path but is never carried |
 | Dex3 v3 | Dex3 | reference bottle moved against the holding palm (the retargeted palm sat inside the bottle); lift reward needs palm contact | 6,000 | 0/11 | 4.0 / 4.5 | **2.3–8 cm on 9 of 11 takes** (take 08: 2.3, take 10: 2.7) | Closest yet: C's palm on the bottle and closed during holds; bottle slips and is not carried |
-| Dex3 v4 | Dex3 | per-take table placement clear of the reference, solid tabletop (hands + bottle), offsets 8 cm | 6,000 (**running**) | – | – | – | Started 2026-12-09 ~17:00 |
+| Dex3 v4 | Dex3 | per-take table placement clear of the reference, solid tabletop (hands + bottle), offsets 8 cm | 6,000 | 0/11 strict (final < 5 cm); **2/11 carried to the end** (takes 05, 10: final 10.0 / 8.6 cm) | 4.5 / 3.3 | **1.1–4.2 cm on 9 of 11 takes** | First complete handovers: bottle carried and passed through the whole take on takes 05 and 10, but set down 9–10 cm from the goal |
 
 - Each run has its own render and eval folder under `renders/<run>/`, for example `take_05_final.mp4` and `eval_final.json`.
 - A full log of the runs and the reasons for each change is in `handover_rl/progress.md`.

@@ -127,3 +127,10 @@ finger-direction fix, has **not** been re-tested in the fixed rig yet.
 0/11; body C 4.0 / H 4.5 cm. Palm gap 2.3-8 cm on 9 takes (best so far: take 08 2.3, take 10 2.7); bottle within
 2-5 cm of its path on 8 takes, never carried (ends ~30 cm from the goal). Take 09 still ends at frame 10.
 dex3_v4 (table placement + solid tabletop) started right after, `train_residual_dex3_v4.log`.
+
+### dex3_v4 result (6,000 iterations) - first handovers carried to the end
+- Takes 05 and 10 run the whole take (535/537, 294/296 frames): the bottle is handed over and set down **10.0 / 8.6 cm**
+  from the goal. The strict success test (final < 5 cm) still counts 0/11.
+- Palm gap 1.1-4.2 cm on 9 of 11 takes (v3: 2.3-8); takes 02 and 07 reach 404/448 and 365/376 frames.
+- Body error C 4.5 / H 3.3 cm. Take 09 still ends at frame 10. Training: episode length 322, palm_contact 0.54.
+- Renders: `renders/dex3_v4_handover_residual/` (take_05_final, take_10_final).

@@ -1,6 +1,6 @@
 # Two-G1 Bottle Handover: Results and Code Status
 
-*As of 2026-12-09. Branch `soma-export-intermimic-credits`, commit `b0ae5ca`. Use this file as the source for the paper and the slides. Each number below comes from an eval file or log named in that section.*
+*As of 2026-12-09 evening. Branch `soma-export-intermimic-credits`. Use this file as the source for the paper and the slides. Each number below comes from an eval file or log named in that section.*
 
 ## 1. Summary
 
@@ -11,7 +11,7 @@
 - **Not done yet: the bottle handover itself.**
   - A second "residual" policy adds small corrections to the arms and fingers so the robots handle a real, simulated bottle.
   - It has not yet completed a handover in any take. The best runs bring a palm to within about 3–8 cm of the bottle and keep it on its stand, but never lift and pass it.
-  - Five residual runs so far (latest: Dex3 v2, finished).
+  - Six residual runs so far; Dex3 v4 is training.
 
 ## 2. Pipeline
 
@@ -55,6 +55,8 @@ All runs use 1024 parallel environments and train for about 2 h on REAL-1, a sin
 | v3 | Inspire-style | fingers close only near the bottle, approach reward, larger pads | 1,000 (stopped at ~2,000) | 0/11 | 3.3 / 2.5 | **2.5–2.8 cm** (take 05) | Reaches the bottle, but the hand lifts away without it |
 | Dex3 v1 | Dex3 (7 joints per hand) | real Unitree Dex3 hand geometry | 6,000 | 0/11 | 3.9 / 4.5 | 3.4–8 cm on 9 of 11 takes | Bottle stays on its pad (drifts 2–3 cm) but is never lifted |
 | Dex3 v2 | Dex3 | stronger palm rewards, new reward for lifting the bottle | 6,000 | 0/11 | 4.2 / 4.6 | 6–23 cm on 10 of 11 takes (take 01: 110 cm) | In training, hands touch the bottle and lift it a little (contact and lift rewards 0.31); in eval the bottle stays within 2–5 cm of its path but is never carried |
+| Dex3 v3 | Dex3 | reference bottle moved against the holding palm (the retargeted palm sat inside the bottle); lift reward needs palm contact | 6,000 | 0/11 | 4.0 / 4.5 | **2.3–8 cm on 9 of 11 takes** (take 08: 2.3, take 10: 2.7) | Closest yet: C's palm on the bottle and closed during holds; bottle slips and is not carried |
+| Dex3 v4 | Dex3 | per-take table placement clear of the reference, solid tabletop (hands + bottle), offsets 8 cm | 6,000 (**running**) | – | – | – | Started 2026-12-09 ~17:00 |
 
 - Each run has its own render and eval folder under `renders/<run>/`, for example `take_05_final.mp4` and `eval_final.json`.
 - A full log of the runs and the reasons for each change is in `handover_rl/progress.md`.
@@ -71,6 +73,8 @@ All runs use 1024 parallel environments and train for about 2 h on REAL-1, a sin
 **Conclusion:** the Dex3 hand can physically hold the bottle. The remaining problem is getting the RL policy to put the hand there and close it.
 
 ## 4. Current issues
+
+0. **The retargeted reference hand is inside the bottle.** During holds, C's reference palm was 1.0–2.2 cm from the bottle axis (radius 3.6 cm). The retarget's contact fix pulls the scaled human wrist onto the bottle centre line and the robot palm sits about 2 cm off the wrist. Scaling is not the cause (body and bottle use the same 0.865–0.869 root scale). Fixed in `prep.py` by moving the hold-time reference bottle against the palm (6–9 cm shift); measured with `handover_rl/tests/ref_palm_gap.py`.
 
 1. **No handover yet:** 0/11 in every residual run. The policy approaches the bottle but has not learned to close the hand at the right moment and lift.
 2. **Tracking gets worse with the residual:** body error rises from about 1–2 cm to about 3–4.5 cm. The policy bends the robots away from the recorded motion to reach the bottle without getting the handover in return.

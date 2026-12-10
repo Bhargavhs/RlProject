@@ -122,3 +122,8 @@ finger-direction fix, has **not** been re-tested in the fixed rig yet.
   Start/end offsets 15 -> 8 cm so the spots stay on the top.
 - **Renders** draw the scanned table at that pose.
 - Zero-residual check: body C 2.9 / H 2.2 cm (pads: 2.3 / 1.4); the extra error is hands catching the top's edge.
+
+### dex3_v3 result (6,000 iterations)
+0/11; body C 4.0 / H 4.5 cm. Palm gap 2.3-8 cm on 9 takes (best so far: take 08 2.3, take 10 2.7); bottle within
+2-5 cm of its path on 8 takes, never carried (ends ~30 cm from the goal). Take 09 still ends at frame 10.
+dex3_v4 (table placement + solid tabletop) started right after, `train_residual_dex3_v4.log`.

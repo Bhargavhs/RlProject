@@ -145,3 +145,9 @@ dex3_v4 (table placement + solid tabletop) started right after, `train_residual_
   the others; mean body C 2.8 / H 2.2 cm.
 - **Placement reward** `bottle_place` (weight 6): after the last put-down, the bottle within ~4 cm of its goal
   and upright. Success needs < 5 cm at the end; v4 set it down 9-10 cm off.
+
+### dex3_v5 result (6,000 iterations)
+- Final: 0/11, no take runs to the end; body C 4.0 / H 3.6 cm; palm gap 1.7-3.3 cm on 7 takes (tighter than v4).
+  Take 09 now runs 341 frames (was 10). At 5,000: takes 03 and 11 ran to the end but the bottle ended ~26 cm off.
+- The placement reward did not improve put-downs; v4 (iteration 5,000: take 10 at 4.9 cm) is still the best policy.
+- Milestones (eval + take 05 mp4/gif every 1,000) in `renders/dex3_v5_handover_residual/`.

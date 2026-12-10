@@ -197,6 +197,7 @@ def main():
   ap.add_argument('--policy', default=None, help='eval: model_*.pt'); ap.add_argument('--offsets', default=None,
                                                                                    help='eval: sx,sy,ex,ey metres')
   ap.add_argument('--out', default=None)
+  ap.add_argument('--init', default=None, help='train: start from this residual model_*.pt')
   a = ap.parse_args()
 
   if a.mode == 'render':
@@ -226,7 +227,10 @@ def main():
   os.makedirs(log_dir, exist_ok=True)
   json.dump(dict(vars(a), takes=takes, hand=HAND, alpha_body=ALPHA_BODY, alpha_hand=ALPHA_HAND), open(f'{log_dir}/args.json', 'w'), indent=1)
   runner = OnPolicyRunner(venv, train_cfg(a), log_dir, 'cuda:0')
-  zero_last_layer(runner)
+  if a.init:   # warm start from an earlier residual policy (same observations / actions)
+    runner.load(a.init, load_cfg={'actor': True, 'critic': True}); print('initialised from', a.init)
+  else:
+    zero_last_layer(runner)
   runner.learn(num_learning_iterations=a.iters, init_at_random_ep_len=True)
 
 

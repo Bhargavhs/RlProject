@@ -151,3 +151,10 @@ dex3_v4 (table placement + solid tabletop) started right after, `train_residual_
   Take 09 now runs 341 frames (was 10). At 5,000: takes 03 and 11 ran to the end but the bottle ended ~26 cm off.
 - The placement reward did not improve put-downs; v4 (iteration 5,000: take 10 at 4.9 cm) is still the best policy.
 - Milestones (eval + take 05 mp4/gif every 1,000) in `renders/dex3_v5_handover_residual/`.
+
+## `handover_residual_dex3_v6` (6,000 iterations, warm start, started 2026-12-09 22:08)
+- **Starts from dex3_v4 `model_5000.pt`** (the only strict success so far: take 10, 4.9 cm), actor and critic only,
+  new optimizer and iteration count (`residual.py train --init`). Episode length at iteration 0: 344 (fresh run: ~100).
+- Keeps v5's data fixes (hold labels trimmed to palm reach, still bottle at rest).
+- `bottle_place` weight 6 -> 2: at 6, v5 handovers fell apart before the end (no take completed at 5,999).
+- Milestones every 1,000 iterations (`jobs/milestones.sh`).

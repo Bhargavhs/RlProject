@@ -392,7 +392,7 @@ def handover_env_cfg(takes: list[str], data_dir: str, num_envs: int = 1024, play
     rw[f"body_ori{sfx}"] = R(tmdp.motion_relative_body_orientation_error_exp, 0.5, command_name=mn, std=0.4)
     rw[f"root_pos{sfx}"] = R(tmdp.motion_global_anchor_position_error_exp, 0.5, command_name=mn, std=0.3)
   rw.update(bottle_track=R(r_bottle_track, 3.0, std=0.1), bottle_track_fine=R(r_bottle_track, 2.0, std=0.03),
-            palm_contact=R(r_palm_contact, 3.0), palm_approach=R(r_palm_contact, 4.0, std=0.12), bottle_lift=R(r_bottle_lift, 3.0), bottle_place=R(r_bottle_place, 6.0), upright=R(r_bottle_upright, 0.5),
+            palm_contact=R(r_palm_contact, 3.0), palm_approach=R(r_palm_contact, 4.0, std=0.12), bottle_lift=R(r_bottle_lift, 3.0), bottle_place=R(r_bottle_place, 2.0), upright=R(r_bottle_upright, 0.5),
             free_hand_clear=R(r_free_hand_clear, -0.5), residual_l2=R(r_residual_l2, -0.02),
             action_rate=R(mdp.action_rate_l2, -0.005))
   cfg.rewards = rw

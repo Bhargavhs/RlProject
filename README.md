@@ -16,6 +16,20 @@ Capture (3 exo cams + GoPros for sync)
                          → goal_conditioning/results/eval_all.json
 ```
 
+## Demo GIFs
+
+One GIF per stage, in pipeline order. They are about 90 MB in total, so they live in a [shared Drive folder](https://drive.google.com/drive/folders/1tmbD-gZKeOgHTOvN_oh-WVRoapx_WFk4) instead of git.
+
+| GIF | Role |
+|---|---|
+| [`1_camera_views.gif`](https://drive.google.com/file/d/1iMiVmS1kENlXqYUIaL3qEOg4kXzai26t/view) | Stage 1 input: the synchronized multi-camera views of a handover take. Every later step starts from these recordings. |
+| [`2_egohand.gif`](https://drive.google.com/file/d/19l2aoNPvE3ocqCa3xjndrNkupkxFrLYU/view) | Egocentric hand tracking on the wearer's camera view. It gives the human hand pose during the grasp, used as a reference for the robot hands. The current x3 carry pipeline does not use it. |
+| [`3_mamma_smplx_overlay.gif`](https://drive.google.com/file/d/1DBkK_w5W_KRMh29Vhv-JG6xxGyp7_CWY/view) | The MaMMA SMPL-X fit projected back onto the camera frames, to check that the recovered body motion matches the video. |
+| [`4_object_tracking.gif`](https://drive.google.com/file/d/13NQF7gRPq8ef9p3Y0jL_DovyArxtdaP7/view) | The tracked 6-DoF pose of the carried object over the take, which supplies the object reference and the grasp / set-down events. |
+| [`5_smplx.gif`](https://drive.google.com/file/d/14TCrUVGG5Pua2TvLXAregnUiSIg9lj14/view) | The recovered SMPL-X motion of both people, the output of stage 1 and the input to retargeting. |
+| [`6_reference_g1_inspire.gif`](https://drive.google.com/file/d/1fJXV3H79BWn4GPuqTkVakP4QpaFkrJ39/view) | The retargeted reference: two G1 humanoids with Inspire hands and the bottle. This is the motion the policy is trained to track. |
+| [`7_after_supermimic_goal_minus15cm.gif`](https://drive.google.com/file/d/1Dn65Mj3U4NXsF1BkrfJP9IL-66MWvFxh/view) | The trained goal-conditioned policy setting the bottle down at a goal moved 15 cm from the reference, a distance in the 12–15 cm test range. The result of stage 4. |
+
 ## Repository layout
 
 | Path | What |

@@ -4,6 +4,10 @@ Code for the goal-conditioned two-G1 + Inspire bottle handover: the policy sees 
 
 Copied from `UCR-CISL/supermimic-multi`, branch `two-g1-carry`, commit `af2bd18` (results from `89ce519`). Those commits are not pushed to that repository.
 
+![training and testing flow](../docs/goal_conditioning_pipeline.png)
+
+Training is world-model RL: the policy is updated on imagined 32-step rollouts inside a learned world model. Checkpoints are saved every 2,000 iterations and the best ones are tested on start/goal pairs never trained on.
+
 ## Contents
 
 - `supermimic/`: changed SuperMimic files (goal observations, start/goal pair sampling, set-down phase, multi-take training and evaluation). The same changes as a patch: `supermimic_goal_conditioning.patch`, which applies with `git am` on top of `two-g1-carry` commit `f3cc989`.

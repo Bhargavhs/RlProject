@@ -1,0 +1,1543 @@
+{
+ "project": "Two-G1 bottle handover with goal-conditioned set-down (Inspire hands, scanned olive bottle)",
+ "protocol": {
+  "rollouts_per_pair": 6,
+  "noise": "1 clean rollout + 5 with Gaussian action noise std 0.05 (seeds 1-5)",
+  "success": "survived to the end (no termination), bottle within 5 cm of the goal (xy) and within 20 deg of upright",
+  "median_bottle_to_goal_cm": "median over the survived rollouts of that pair",
+  "simulator": "Isaac Lab + Newton, evaluate_multi.py; scoring results/success_eval.py"
+ },
+ "tests": [
+  {
+   "name": "take06_52k_heldout_10cm",
+   "run": "wm_insp_t06_setdown_v1",
+   "checkpoint_iteration": 52000,
+   "checkpoint": "logs/wm_insp_t06_setdown_v1/ckpt_052000.pt",
+   "ref_dir": "data/handover_sd_t06_eval_s",
+   "description": "take_06 policy, 13 held-out start/goal pairs, goal moved up to 10 cm (inside the training range)",
+   "summary": {
+    "pairs": 13,
+    "rollouts": 78,
+    "successes": 71,
+    "success_rate": 0.9103,
+    "survival_rate": 0.9102,
+    "median_bottle_to_goal_cm_range": [
+     0.5,
+     2.4
+    ],
+    "pairs_never_succeeding": []
+   },
+   "pairs": [
+    {
+     "take": "take_06",
+     "pair": "g000",
+     "goal_offset_cm": 0.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.2
+    },
+    {
+     "take": "take_06",
+     "pair": "g001",
+     "goal_offset_cm": 8.8,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.6
+    },
+    {
+     "take": "take_06",
+     "pair": "g002",
+     "goal_offset_cm": 0.7,
+     "rollouts": 6,
+     "success_rate": 0.833,
+     "successes": 5,
+     "survival_rate": 0.833,
+     "early_ends": 1,
+     "median_bottle_to_goal_cm": 1.6
+    },
+    {
+     "take": "take_06",
+     "pair": "g003",
+     "goal_offset_cm": 5.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.2
+    },
+    {
+     "take": "take_06",
+     "pair": "g004",
+     "goal_offset_cm": 7.1,
+     "rollouts": 6,
+     "success_rate": 0.833,
+     "successes": 5,
+     "survival_rate": 0.833,
+     "early_ends": 1,
+     "median_bottle_to_goal_cm": 1.2
+    },
+    {
+     "take": "take_06",
+     "pair": "g005",
+     "goal_offset_cm": 7.9,
+     "rollouts": 6,
+     "success_rate": 0.833,
+     "successes": 5,
+     "survival_rate": 0.833,
+     "early_ends": 1,
+     "median_bottle_to_goal_cm": 1.6
+    },
+    {
+     "take": "take_06",
+     "pair": "g006",
+     "goal_offset_cm": 7.8,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.1
+    },
+    {
+     "take": "take_06",
+     "pair": "g007",
+     "goal_offset_cm": 6.8,
+     "rollouts": 6,
+     "success_rate": 0.833,
+     "successes": 5,
+     "survival_rate": 0.833,
+     "early_ends": 1,
+     "median_bottle_to_goal_cm": 0.5
+    },
+    {
+     "take": "take_06",
+     "pair": "g008",
+     "goal_offset_cm": 7.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.0
+    },
+    {
+     "take": "take_06",
+     "pair": "g009",
+     "goal_offset_cm": 8.3,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.3
+    },
+    {
+     "take": "take_06",
+     "pair": "g010",
+     "goal_offset_cm": 9.1,
+     "rollouts": 6,
+     "success_rate": 0.667,
+     "successes": 4,
+     "survival_rate": 0.667,
+     "early_ends": 2,
+     "median_bottle_to_goal_cm": 1.1
+    },
+    {
+     "take": "take_06",
+     "pair": "g011",
+     "goal_offset_cm": 7.1,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.3
+    },
+    {
+     "take": "take_06",
+     "pair": "g012",
+     "goal_offset_cm": 3.0,
+     "rollouts": 6,
+     "success_rate": 0.833,
+     "successes": 5,
+     "survival_rate": 0.833,
+     "early_ends": 1,
+     "median_bottle_to_goal_cm": 2.4
+    }
+   ]
+  },
+  {
+   "name": "take06_52k_far_12_15cm",
+   "run": "wm_insp_t06_setdown_v1",
+   "checkpoint_iteration": 52000,
+   "checkpoint": "logs/wm_insp_t06_setdown_v1/ckpt_052000.pt",
+   "ref_dir": "data/handover_sd_t06_far_s",
+   "description": "same 52k policy, goals 12 / 15 cm away in 8 directions (never trained)",
+   "summary": {
+    "pairs": 16,
+    "rollouts": 96,
+    "successes": 90,
+    "success_rate": 0.9375,
+    "survival_rate": 1.0,
+    "median_bottle_to_goal_cm_range": [
+     0.7,
+     6.0
+    ],
+    "pairs_never_succeeding": [
+     "take_06_g015"
+    ]
+   },
+   "pairs": [
+    {
+     "take": "take_06",
+     "pair": "g000",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 4.4
+    },
+    {
+     "take": "take_06",
+     "pair": "g001",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.8
+    },
+    {
+     "take": "take_06",
+     "pair": "g002",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.7
+    },
+    {
+     "take": "take_06",
+     "pair": "g003",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.6
+    },
+    {
+     "take": "take_06",
+     "pair": "g004",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.5
+    },
+    {
+     "take": "take_06",
+     "pair": "g005",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.8
+    },
+    {
+     "take": "take_06",
+     "pair": "g006",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.8
+    },
+    {
+     "take": "take_06",
+     "pair": "g007",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.7
+    },
+    {
+     "take": "take_06",
+     "pair": "g008",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.4
+    },
+    {
+     "take": "take_06",
+     "pair": "g009",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 3.2
+    },
+    {
+     "take": "take_06",
+     "pair": "g010",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.7
+    },
+    {
+     "take": "take_06",
+     "pair": "g011",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.2
+    },
+    {
+     "take": "take_06",
+     "pair": "g012",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.5
+    },
+    {
+     "take": "take_06",
+     "pair": "g013",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.7
+    },
+    {
+     "take": "take_06",
+     "pair": "g014",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.2
+    },
+    {
+     "take": "take_06",
+     "pair": "g015",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 0.0,
+     "successes": 0,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 6.0
+    }
+   ]
+  },
+  {
+   "name": "take06_62k_far_12_15cm",
+   "run": "wm_insp_t06_setdown_s3",
+   "checkpoint_iteration": 62000,
+   "checkpoint": "logs/wm_insp_t06_setdown_s3/ckpt_062000.pt",
+   "ref_dir": "data/handover_sd_t06_far_s",
+   "description": "take_06 policy after training on goals up to 15 cm, same 16 far pairs",
+   "summary": {
+    "pairs": 16,
+    "rollouts": 96,
+    "successes": 95,
+    "success_rate": 0.9896,
+    "survival_rate": 1.0,
+    "median_bottle_to_goal_cm_range": [
+     0.9,
+     3.1
+    ],
+    "pairs_never_succeeding": []
+   },
+   "pairs": [
+    {
+     "take": "take_06",
+     "pair": "g000",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.6
+    },
+    {
+     "take": "take_06",
+     "pair": "g001",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.6
+    },
+    {
+     "take": "take_06",
+     "pair": "g002",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.6
+    },
+    {
+     "take": "take_06",
+     "pair": "g003",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.2
+    },
+    {
+     "take": "take_06",
+     "pair": "g004",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.4
+    },
+    {
+     "take": "take_06",
+     "pair": "g005",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 3.1
+    },
+    {
+     "take": "take_06",
+     "pair": "g006",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.3
+    },
+    {
+     "take": "take_06",
+     "pair": "g007",
+     "goal_offset_cm": 12.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.7
+    },
+    {
+     "take": "take_06",
+     "pair": "g008",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.9
+    },
+    {
+     "take": "take_06",
+     "pair": "g009",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 0.833,
+     "successes": 5,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.9
+    },
+    {
+     "take": "take_06",
+     "pair": "g010",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.4
+    },
+    {
+     "take": "take_06",
+     "pair": "g011",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.1
+    },
+    {
+     "take": "take_06",
+     "pair": "g012",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.5
+    },
+    {
+     "take": "take_06",
+     "pair": "g013",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.6
+    },
+    {
+     "take": "take_06",
+     "pair": "g014",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.9
+    },
+    {
+     "take": "take_06",
+     "pair": "g015",
+     "goal_offset_cm": 15.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.7
+    }
+   ]
+  },
+  {
+   "name": "seven_takes_60k_heldout",
+   "run": "wm_insp_mt_setdown_v1",
+   "checkpoint_iteration": 60000,
+   "checkpoint": "logs/wm_insp_mt_setdown_v1/ckpt_060000.pt",
+   "ref_dir": "data/handover_sd_mt_evalall",
+   "description": "one policy for takes 02 05 06 07 08 10 11, held-out pairs (8 per take, 13 for take_06)",
+   "summary": {
+    "pairs": 61,
+    "rollouts": 366,
+    "successes": 305,
+    "success_rate": 0.8333,
+    "survival_rate": 0.836,
+    "median_bottle_to_goal_cm_range": [
+     0.3,
+     4.0
+    ],
+    "pairs_never_succeeding": [
+     "take_08_g006",
+     "take_10_g001",
+     "take_10_g003",
+     "take_10_g007",
+     "take_11_g002",
+     "take_11_g004",
+     "take_11_g007"
+    ]
+   },
+   "per_take": {
+    "take_02": {
+     "pairs": 8,
+     "rollouts": 48,
+     "successes": 48,
+     "success_rate": 1.0,
+     "survival_rate": 1.0,
+     "median_bottle_to_goal_cm_range": [
+      1.0,
+      2.7
+     ],
+     "pairs_never_succeeding": []
+    },
+    "take_05": {
+     "pairs": 8,
+     "rollouts": 48,
+     "successes": 48,
+     "success_rate": 1.0,
+     "survival_rate": 1.0,
+     "median_bottle_to_goal_cm_range": [
+      0.3,
+      2.3
+     ],
+     "pairs_never_succeeding": []
+    },
+    "take_06": {
+     "pairs": 13,
+     "rollouts": 78,
+     "successes": 78,
+     "success_rate": 1.0,
+     "survival_rate": 1.0,
+     "median_bottle_to_goal_cm_range": [
+      0.7,
+      2.2
+     ],
+     "pairs_never_succeeding": []
+    },
+    "take_07": {
+     "pairs": 8,
+     "rollouts": 48,
+     "successes": 48,
+     "success_rate": 1.0,
+     "survival_rate": 1.0,
+     "median_bottle_to_goal_cm_range": [
+      0.8,
+      2.8
+     ],
+     "pairs_never_succeeding": []
+    },
+    "take_08": {
+     "pairs": 8,
+     "rollouts": 48,
+     "successes": 33,
+     "success_rate": 0.6875,
+     "survival_rate": 0.6875,
+     "median_bottle_to_goal_cm_range": [
+      2.1,
+      3.8
+     ],
+     "pairs_never_succeeding": [
+      "take_08_g006"
+     ]
+    },
+    "take_10": {
+     "pairs": 8,
+     "rollouts": 48,
+     "successes": 28,
+     "success_rate": 0.5833,
+     "survival_rate": 0.6041,
+     "median_bottle_to_goal_cm_range": [
+      1.3,
+      4.0
+     ],
+     "pairs_never_succeeding": [
+      "take_10_g001",
+      "take_10_g003",
+      "take_10_g007"
+     ]
+    },
+    "take_11": {
+     "pairs": 8,
+     "rollouts": 48,
+     "successes": 22,
+     "success_rate": 0.4583,
+     "survival_rate": 0.4582,
+     "median_bottle_to_goal_cm_range": [
+      0.8,
+      2.7
+     ],
+     "pairs_never_succeeding": [
+      "take_11_g002",
+      "take_11_g004",
+      "take_11_g007"
+     ]
+    }
+   },
+   "pairs": [
+    {
+     "take": "take_02",
+     "pair": "g000",
+     "goal_offset_cm": 0.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.7
+    },
+    {
+     "take": "take_02",
+     "pair": "g001",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.5
+    },
+    {
+     "take": "take_02",
+     "pair": "g002",
+     "goal_offset_cm": 6.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.3
+    },
+    {
+     "take": "take_02",
+     "pair": "g003",
+     "goal_offset_cm": 5.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.3
+    },
+    {
+     "take": "take_02",
+     "pair": "g004",
+     "goal_offset_cm": 9.1,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.4
+    },
+    {
+     "take": "take_02",
+     "pair": "g005",
+     "goal_offset_cm": 0.8,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.1
+    },
+    {
+     "take": "take_02",
+     "pair": "g006",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.9
+    },
+    {
+     "take": "take_02",
+     "pair": "g007",
+     "goal_offset_cm": 6.3,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.0
+    },
+    {
+     "take": "take_05",
+     "pair": "g000",
+     "goal_offset_cm": 0.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.8
+    },
+    {
+     "take": "take_05",
+     "pair": "g001",
+     "goal_offset_cm": 5.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.3
+    },
+    {
+     "take": "take_05",
+     "pair": "g002",
+     "goal_offset_cm": 9.1,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.3
+    },
+    {
+     "take": "take_05",
+     "pair": "g003",
+     "goal_offset_cm": 0.8,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.5
+    },
+    {
+     "take": "take_05",
+     "pair": "g004",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.0
+    },
+    {
+     "take": "take_05",
+     "pair": "g005",
+     "goal_offset_cm": 6.3,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.5
+    },
+    {
+     "take": "take_05",
+     "pair": "g006",
+     "goal_offset_cm": 5.9,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.0
+    },
+    {
+     "take": "take_05",
+     "pair": "g007",
+     "goal_offset_cm": 3.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.8
+    },
+    {
+     "take": "take_06",
+     "pair": "g000",
+     "goal_offset_cm": 0.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.2
+    },
+    {
+     "take": "take_06",
+     "pair": "g001",
+     "goal_offset_cm": 8.8,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.7
+    },
+    {
+     "take": "take_06",
+     "pair": "g002",
+     "goal_offset_cm": 0.7,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.4
+    },
+    {
+     "take": "take_06",
+     "pair": "g003",
+     "goal_offset_cm": 5.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.0
+    },
+    {
+     "take": "take_06",
+     "pair": "g004",
+     "goal_offset_cm": 7.1,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.7
+    },
+    {
+     "take": "take_06",
+     "pair": "g005",
+     "goal_offset_cm": 7.9,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.0
+    },
+    {
+     "take": "take_06",
+     "pair": "g006",
+     "goal_offset_cm": 7.8,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.1
+    },
+    {
+     "take": "take_06",
+     "pair": "g007",
+     "goal_offset_cm": 6.8,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.0
+    },
+    {
+     "take": "take_06",
+     "pair": "g008",
+     "goal_offset_cm": 7.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.0
+    },
+    {
+     "take": "take_06",
+     "pair": "g009",
+     "goal_offset_cm": 8.3,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.0
+    },
+    {
+     "take": "take_06",
+     "pair": "g010",
+     "goal_offset_cm": 9.1,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.3
+    },
+    {
+     "take": "take_06",
+     "pair": "g011",
+     "goal_offset_cm": 7.1,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.8
+    },
+    {
+     "take": "take_06",
+     "pair": "g012",
+     "goal_offset_cm": 3.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.4
+    },
+    {
+     "take": "take_07",
+     "pair": "g000",
+     "goal_offset_cm": 0.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.4
+    },
+    {
+     "take": "take_07",
+     "pair": "g001",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.0
+    },
+    {
+     "take": "take_07",
+     "pair": "g002",
+     "goal_offset_cm": 6.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.9
+    },
+    {
+     "take": "take_07",
+     "pair": "g003",
+     "goal_offset_cm": 5.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 0.8
+    },
+    {
+     "take": "take_07",
+     "pair": "g004",
+     "goal_offset_cm": 9.1,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.8
+    },
+    {
+     "take": "take_07",
+     "pair": "g005",
+     "goal_offset_cm": 0.8,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.3
+    },
+    {
+     "take": "take_07",
+     "pair": "g006",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.2
+    },
+    {
+     "take": "take_07",
+     "pair": "g007",
+     "goal_offset_cm": 6.3,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.5
+    },
+    {
+     "take": "take_08",
+     "pair": "g000",
+     "goal_offset_cm": 0.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.2
+    },
+    {
+     "take": "take_08",
+     "pair": "g001",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.7
+    },
+    {
+     "take": "take_08",
+     "pair": "g002",
+     "goal_offset_cm": 6.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.6
+    },
+    {
+     "take": "take_08",
+     "pair": "g003",
+     "goal_offset_cm": 5.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.1
+    },
+    {
+     "take": "take_08",
+     "pair": "g004",
+     "goal_offset_cm": 0.8,
+     "rollouts": 6,
+     "success_rate": 0.5,
+     "successes": 3,
+     "survival_rate": 0.5,
+     "early_ends": 3,
+     "median_bottle_to_goal_cm": 3.8
+    },
+    {
+     "take": "take_08",
+     "pair": "g005",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 0.5,
+     "successes": 3,
+     "survival_rate": 0.5,
+     "early_ends": 3,
+     "median_bottle_to_goal_cm": 3.1
+    },
+    {
+     "take": "take_08",
+     "pair": "g006",
+     "goal_offset_cm": 6.3,
+     "rollouts": 6,
+     "success_rate": 0.0,
+     "successes": 0,
+     "survival_rate": 0.0,
+     "early_ends": 6,
+     "median_bottle_to_goal_cm": null
+    },
+    {
+     "take": "take_08",
+     "pair": "g007",
+     "goal_offset_cm": 5.9,
+     "rollouts": 6,
+     "success_rate": 0.5,
+     "successes": 3,
+     "survival_rate": 0.5,
+     "early_ends": 3,
+     "median_bottle_to_goal_cm": 3.0
+    },
+    {
+     "take": "take_10",
+     "pair": "g000",
+     "goal_offset_cm": 0.0,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.5
+    },
+    {
+     "take": "take_10",
+     "pair": "g001",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 0.0,
+     "successes": 0,
+     "survival_rate": 0.0,
+     "early_ends": 6,
+     "median_bottle_to_goal_cm": null
+    },
+    {
+     "take": "take_10",
+     "pair": "g002",
+     "goal_offset_cm": 6.5,
+     "rollouts": 6,
+     "success_rate": 0.833,
+     "successes": 5,
+     "survival_rate": 0.833,
+     "early_ends": 1,
+     "median_bottle_to_goal_cm": 3.2
+    },
+    {
+     "take": "take_10",
+     "pair": "g003",
+     "goal_offset_cm": 5.0,
+     "rollouts": 6,
+     "success_rate": 0.0,
+     "successes": 0,
+     "survival_rate": 0.0,
+     "early_ends": 6,
+     "median_bottle_to_goal_cm": null
+    },
+    {
+     "take": "take_10",
+     "pair": "g004",
+     "goal_offset_cm": 9.1,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 1.3
+    },
+    {
+     "take": "take_10",
+     "pair": "g005",
+     "goal_offset_cm": 0.8,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 3.0
+    },
+    {
+     "take": "take_10",
+     "pair": "g006",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 0.833,
+     "successes": 5,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 4.0
+    },
+    {
+     "take": "take_10",
+     "pair": "g007",
+     "goal_offset_cm": 6.3,
+     "rollouts": 6,
+     "success_rate": 0.0,
+     "successes": 0,
+     "survival_rate": 0.0,
+     "early_ends": 6,
+     "median_bottle_to_goal_cm": null
+    },
+    {
+     "take": "take_11",
+     "pair": "g000",
+     "goal_offset_cm": 0.0,
+     "rollouts": 6,
+     "success_rate": 0.333,
+     "successes": 2,
+     "survival_rate": 0.333,
+     "early_ends": 4,
+     "median_bottle_to_goal_cm": 1.4
+    },
+    {
+     "take": "take_11",
+     "pair": "g001",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 0.833,
+     "successes": 5,
+     "survival_rate": 0.833,
+     "early_ends": 1,
+     "median_bottle_to_goal_cm": 1.4
+    },
+    {
+     "take": "take_11",
+     "pair": "g002",
+     "goal_offset_cm": 6.5,
+     "rollouts": 6,
+     "success_rate": 0.0,
+     "successes": 0,
+     "survival_rate": 0.0,
+     "early_ends": 6,
+     "median_bottle_to_goal_cm": null
+    },
+    {
+     "take": "take_11",
+     "pair": "g003",
+     "goal_offset_cm": 5.0,
+     "rollouts": 6,
+     "success_rate": 0.667,
+     "successes": 4,
+     "survival_rate": 0.667,
+     "early_ends": 2,
+     "median_bottle_to_goal_cm": 2.7
+    },
+    {
+     "take": "take_11",
+     "pair": "g004",
+     "goal_offset_cm": 9.1,
+     "rollouts": 6,
+     "success_rate": 0.0,
+     "successes": 0,
+     "survival_rate": 0.0,
+     "early_ends": 6,
+     "median_bottle_to_goal_cm": null
+    },
+    {
+     "take": "take_11",
+     "pair": "g005",
+     "goal_offset_cm": 0.8,
+     "rollouts": 6,
+     "success_rate": 0.833,
+     "successes": 5,
+     "survival_rate": 0.833,
+     "early_ends": 1,
+     "median_bottle_to_goal_cm": 0.8
+    },
+    {
+     "take": "take_11",
+     "pair": "g006",
+     "goal_offset_cm": 7.5,
+     "rollouts": 6,
+     "success_rate": 1.0,
+     "successes": 6,
+     "survival_rate": 1.0,
+     "early_ends": 0,
+     "median_bottle_to_goal_cm": 2.6
+    },
+    {
+     "take": "take_11",
+     "pair": "g007",
+     "goal_offset_cm": 6.3,
+     "rollouts": 6,
+     "success_rate": 0.0,
+     "successes": 0,
+     "survival_rate": 0.0,
+     "early_ends": 6,
+     "median_bottle_to_goal_cm": null
+    }
+   ]
+  }
+ ],
+ "jitter_52k": {
+  "description": "joint acceleration statistics, clean rollouts vs the reference (results/jitter.py)",
+  "rows": [
+   {
+    "clip": "take_06_g000",
+    "robot": "a0",
+    "source": "reference",
+    "legs": {
+     "mean": 2.0,
+     "p99": 8.0,
+     "sign_flips_pct": 0.0
+    },
+    "waist": {
+     "mean": 2.3,
+     "p99": 8.2,
+     "sign_flips_pct": 0.0
+    },
+    "arms": {
+     "mean": 2.6,
+     "p99": 13.5,
+     "sign_flips_pct": 0.0
+    }
+   },
+   {
+    "clip": "take_06_g000",
+    "robot": "a0",
+    "source": "policy_52k",
+    "legs": {
+     "mean": 5.3,
+     "p99": 46.5,
+     "sign_flips_pct": 0.5
+    },
+    "waist": {
+     "mean": 7.3,
+     "p99": 62.4,
+     "sign_flips_pct": 0.4
+    },
+    "arms": {
+     "mean": 7.7,
+     "p99": 62.7,
+     "sign_flips_pct": 0.8
+    }
+   },
+   {
+    "clip": "take_06_g000",
+    "robot": "a1",
+    "source": "reference",
+    "legs": {
+     "mean": 2.0,
+     "p99": 8.4,
+     "sign_flips_pct": 0.0
+    },
+    "waist": {
+     "mean": 2.1,
+     "p99": 9.2,
+     "sign_flips_pct": 0.0
+    },
+    "arms": {
+     "mean": 2.2,
+     "p99": 12.2,
+     "sign_flips_pct": 0.0
+    }
+   },
+   {
+    "clip": "take_06_g000",
+    "robot": "a1",
+    "source": "policy_52k",
+    "legs": {
+     "mean": 6.5,
+     "p99": 44.8,
+     "sign_flips_pct": 0.5
+    },
+    "waist": {
+     "mean": 7.3,
+     "p99": 48.4,
+     "sign_flips_pct": 0.2
+    },
+    "arms": {
+     "mean": 7.4,
+     "p99": 47.8,
+     "sign_flips_pct": 0.3
+    }
+   },
+   {
+    "clip": "take_06_g005",
+    "robot": "a0",
+    "source": "reference",
+    "legs": {
+     "mean": 2.0,
+     "p99": 8.1,
+     "sign_flips_pct": 0.0
+    },
+    "waist": {
+     "mean": 2.3,
+     "p99": 8.2,
+     "sign_flips_pct": 0.0
+    },
+    "arms": {
+     "mean": 2.7,
+     "p99": 15.8,
+     "sign_flips_pct": 0.0
+    }
+   },
+   {
+    "clip": "take_06_g005",
+    "robot": "a0",
+    "source": "policy_52k",
+    "legs": {
+     "mean": 6.9,
+     "p99": 62.0,
+     "sign_flips_pct": 0.6
+    },
+    "waist": {
+     "mean": 9.9,
+     "p99": 78.8,
+     "sign_flips_pct": 0.5
+    },
+    "arms": {
+     "mean": 9.7,
+     "p99": 76.7,
+     "sign_flips_pct": 0.9
+    }
+   },
+   {
+    "clip": "take_06_g005",
+    "robot": "a1",
+    "source": "reference",
+    "legs": {
+     "mean": 2.0,
+     "p99": 8.4,
+     "sign_flips_pct": 0.0
+    },
+    "waist": {
+     "mean": 2.1,
+     "p99": 9.2,
+     "sign_flips_pct": 0.0
+    },
+    "arms": {
+     "mean": 2.2,
+     "p99": 12.1,
+     "sign_flips_pct": 0.0
+    }
+   },
+   {
+    "clip": "take_06_g005",
+    "robot": "a1",
+    "source": "policy_52k",
+    "legs": {
+     "mean": 7.0,
+     "p99": 53.9,
+     "sign_flips_pct": 0.6
+    },
+    "waist": {
+     "mean": 8.1,
+     "p99": 56.8,
+     "sign_flips_pct": 0.4
+    },
+    "arms": {
+     "mean": 8.7,
+     "p99": 59.2,
+     "sign_flips_pct": 0.4
+    }
+   }
+  ]
+ },
+ "source_files": [
+  "results/eval52_rescored.txt",
+  "results/eval_s3_62000_far.txt",
+  "results/eval_mt_60000.txt",
+  "results/eval52_setdown.txt"
+ ]
+}

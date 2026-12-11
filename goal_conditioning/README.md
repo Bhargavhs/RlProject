@@ -21,4 +21,6 @@ Success = no fall or drop, bottle within 5 cm of the goal and within 20° of upr
 | take_06, 62k | goals 12–15 cm after the 15 cm stage | 99% (95 of 96) |
 | takes 02 05 06 07 08 10 11, 60k | 61 held-out pairs | 83% |
 
+All tests in one file: `results/eval_all.json` (protocol, per-test summary, per-take summary for the 7-take policy, every pair's success / survival / median distance, and the 52k jitter numbers), built by `results/make_eval_json.py` from the text summaries.
+
 Details: `results/eval52_setdown.txt`, `results/eval_s3_62000_far.txt`, `results/eval_mt_60000.txt`.

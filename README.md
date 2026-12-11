@@ -2,7 +2,7 @@
 
 From a multi-camera capture of two people carrying the x3 wheeled robot to two Unitree G1 humanoids tracking the same motion in simulation with a frozen [SuperMimic](https://github.com/HybridRobotics/supermimic) tracker. Next stage: a residual PPO policy (arm offsets + one Inspire grip per hand) on top of the frozen tracker.
 
-![pipeline](data_flow.png)
+![pipeline](readme.gif)
 
 ```
 Capture (3 exo cams + GoPros for sync)

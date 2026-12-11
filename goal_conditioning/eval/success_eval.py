@@ -1,7 +1,7 @@
 """Success rates of goal-conditioned rollouts (evaluate_multi --record with many takes in one call; repeated with SM_EVAL_SEED).
 Per clip and rollout: survived (no termination before the last 2 frames), final bottle position vs the goal (last planned
 object frame), tilt. Success = survived, bottle within 5 cm of the goal and within 20 deg of upright.
-  python results/success_eval.py <ref_dir> <record_prefix> [...]   -> per-clip table + overall; JSON to <first prefix>.success.json"""
+  python eval/success_eval.py <ref_dir> <record_prefix> [...]   -> per-clip table + overall; JSON to <first prefix>.success.json"""
 import sys, json, numpy as np
 ref = sys.argv[1]; pres = sys.argv[2:]; R = {}
 for pre in pres:

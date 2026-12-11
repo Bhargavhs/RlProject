@@ -1,8 +1,8 @@
 # RL Project: two humanoids carrying an object, from human capture to a G1 tracker
 
-From a multi-camera capture of two people carrying the x3 wheeled robot to two Unitree G1 humanoids tracking the same motion in simulation with a frozen [SuperMimic](https://github.com/HybridRobotics/supermimic) tracker. Next stage: a residual PPO policy (arm offsets + one Inspire grip per hand) on top of the frozen tracker.
+From a multi-camera capture of two people carrying the x3 wheeled robot to two Unitree G1 humanoids tracking the same motion in simulation with a frozen [SuperMimic](https://github.com/HybridRobotics/supermimic) tracker. A second line of work, in `goal_conditioning/`, trains a goal-conditioned two-G1 + Inspire-hand bottle handover that sets the bottle down at goals it never trained on.
 
-![pipeline](data_flow.png)
+![pipeline](docs/data_flow.png)
 
 ```
 Capture (3 exo cams + GoPros for sync)
@@ -12,7 +12,8 @@ Capture (3 exo cams + GoPros for sync)
   ▼                      → data/robot_carry_motions/take_XX_{C,H,x3}.npz
   │  3. supermimic/      train / evaluate the tracker, render MuJoCo videos
   ▼                      → supermimic/logs/…, data/robot_carry_renders/
-  4. residual PPO        (not started)
+  4. goal_conditioning/  goal-conditioned bottle handover (Inspire hands): train + evaluate on held-out start/goal pairs
+                         → goal_conditioning/results/eval_all.json
 ```
 
 ## Repository layout
@@ -26,6 +27,8 @@ Capture (3 exo cams + GoPros for sync)
 | ├ `mamma_presets/*.yaml.in` | MaMMA presets (rendered to `.yaml` by `setup.sh`) |
 | └ `carry_table*/`, `new_handover/`, `egohand/`, bottle/table trackers | other sessions and earlier experiments (egohand is **not** used by the current pipeline) |
 | `processing_ws/processing/` | Older box-carry pipeline; `processing_rl` imports helpers from it (`id_repair`, `export`, …) |
+| `goal_conditioning/` | Goal-conditioned bottle handover: changed SuperMimic files + patch (`supermimic/`), reference building (`tools/`), evaluation scripts (`eval/`), outputs (`results/`). See its README. |
+| `docs/` | Pipeline diagram |
 | `tools/` | Retargeting, SuperMimic conversion, evaluation, rendering (table below) |
 | `configs/mamma/` | robot_carry_test calibration + capture config (copied into `mamma/` by `setup.sh`) |
 | `GMR/`, `mamma/`, `supermimic/`, `mjlab_research/` | upstream repos, git submodules pinned to the commits we used |
@@ -104,12 +107,27 @@ uv run python ../tools/eval_tracker.py --run_dir logs/SuperMimic-GenCoord-G1/<ru
 MUJOCO_GL=egl uv run python ../tools/render_g1_carry.py --qpos ../data/robot_carry_motions/qpos.npz
 ```
 
-## Status (2026-11-30)
+## Status (2026-12-10)
+
+### Carry tracker (x3 robot, two G1s)
 - **Stage 1:** 12 takes processed. x3 tracking IoU 0.59–0.80. Events always in order grasp → lift-off → set-down → release. Weakest takes: 08, 09, 12.
 - **Stage 2:** 24 G1 clips (C and H per take).
 - **Stage 3:** tracker v2 completes 24/24 clips in simulation, mean body error ≈ 3.5 cm.
   - Known issues: take_02_C kneels during the deep squat; take_10_H is close to falling (floor drift up to ~44 cm).
   - G1 wrists stop ~8–10 cm from the x3 surface. Retargeting doesn't target contact, and the G1 model has no fingers.
-- **Next:**
-  1. Contact-aware retargeting: pull each palm onto the x3 between grasp and release.
-  2. Residual PPO: x3 as a simulated object, Inspire hands, arm offsets + grip.
+
+### Goal-conditioned bottle handover (`goal_conditioning/`)
+Success = no fall or drop, bottle within 5 cm of the goal and within 20° of upright. Each held-out pair is run once clean and five times with action noise.
+
+| Policy | Test | Success |
+|---|---|---|
+| take_06, 52k | 13 held-out pairs, goals up to 10 cm | 91% (71 of 78) |
+| take_06, 52k | goals 12–15 cm, never trained | 94% (90 of 96) |
+| take_06, 62k | goals 12–15 cm after the 15 cm stage | 99% (95 of 96) |
+| takes 02 05 06 07 08 10 11, 60k | 61 held-out pairs | 83% (305 of 366) |
+
+On the 7-take policy, takes 02, 05, 06 and 07 succeed on every rollout. All failures come from take_08 (69%), take_10 (58%) and take_11 (46%). Full numbers: `goal_conditioning/results/eval_all.json`.
+
+### Next
+1. Fix the weak takes (08, 10, 11) in the multi-take policy.
+2. Contact-aware retargeting for the x3 carry: pull each palm onto the x3 between grasp and release.

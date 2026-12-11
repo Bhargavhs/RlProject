@@ -1,6 +1,6 @@
 """Jitter measure: joint acceleration (second difference at 50 Hz, rad/s^2) per joint group, sim recording vs its reference,
 plus the share of steps where the acceleration sign flips (a back-and-forth twitch). Robots a0 (giver) / a1 (receiver).
-  python results/jitter.py <ref_dir> <take> <record_prefix> [...]"""
+  python eval/jitter.py <ref_dir> <take> <record_prefix> [...]"""
 import sys, numpy as np
 sys.path.insert(0, '/workspace/supermimic')
 from supermimic.robot import G1_JOINT_NAMES

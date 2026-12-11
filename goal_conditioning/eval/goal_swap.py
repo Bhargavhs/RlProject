@@ -1,6 +1,6 @@
 """Goal-sensitivity probe: copies of one task-goal pair whose set-down goal is moved to +-X / +-Y (cm) on the tabletop;
 everything before the handover is identical. If the policy uses the goal input, the final bottle positions spread out.
-  python results/goal_swap.py <ref_dir> <take> <out_dir> [--d 0.08]"""
+  python eval/goal_swap.py <ref_dir> <take> <out_dir> [--d 0.08]"""
 import sys, os, json, shutil, numpy as np
 ref, take, out = sys.argv[1:4]; dd = float(sys.argv[5]) if len(sys.argv) > 5 else 0.08
 V = json.load(open(f'{ref}/variants.json')); ev = V['events']; h1, place = ev['handover'][1], ev['set_down']

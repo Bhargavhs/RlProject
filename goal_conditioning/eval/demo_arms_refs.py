@@ -1,5 +1,5 @@
 """Test refs: start/goal variants with the DEMO's joints (no IK arm motion); the bottle path / start / goal stay the variant's.
-  python results/demo_arms_refs.py <demo_dir> <take> <variants_dir> <out_dir>"""
+  python eval/demo_arms_refs.py <demo_dir> <take> <variants_dir> <out_dir>"""
 import sys, os, glob, shutil, numpy as np
 demo, take, src, dst = sys.argv[1:5]
 for k in (0, 1):

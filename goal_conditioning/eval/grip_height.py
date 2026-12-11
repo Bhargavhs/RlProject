@@ -1,6 +1,6 @@
 """Grip height along the bottle axis: the holding hand's palm point (strict_inhand_insp's) projected on the bottle axis,
 relative to the bottle centre (cm, + = toward the cap), sim recording vs reference, per robot over its hold frames.
-  SM_HAND=inspire python results/grip_height.py <ref_dir> <take> <record_prefix> [...]"""
+  SM_HAND=inspire python eval/grip_height.py <ref_dir> <take> <record_prefix> [...]"""
 import sys, numpy as np, mujoco
 sys.path.insert(0, '/workspace/supermimic')
 from supermimic.robot import G1_JOINT_NAMES, HAND_JOINT_NAMES, HAND_ACT_NAMES, HAND_MIMIC

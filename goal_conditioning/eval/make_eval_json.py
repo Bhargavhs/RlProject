@@ -1,11 +1,11 @@
 """Collect every goal-conditioned handover test into one JSON (2026-12-10).
-Source: the per-pair summaries that results/success_eval.py printed (results/eval52_rescored.txt, eval_s3_62000_far.txt,
+Source: the per-pair summaries that eval/success_eval.py printed (results/eval52_rescored.txt, eval_s3_62000_far.txt,
 eval_mt_60000.txt) and the jitter lines of eval52_setdown.txt. The per-rollout JSON files those runs wrote are no longer
 on disk, so per-pair values are the printed ones (success / survival over 6 rollouts, median distance over survived ones).
-  python results/make_eval_json.py results/eval_all.json"""
+  python eval/make_eval_json.py results/eval_all.json"""
 import json, re, sys, os
 from collections import OrderedDict
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results")
 PAIR = re.compile(r"^(take_\d+)_(g\d+)\s+goal moved\s+([\d.]+) cm \| success\s+([\d.]+)% \| survived\s+([\d.]+)% \| "
                   r"median to goal\s+([\d.]+|nan) cm \| early ends at \[([^\]]*)\]")
 JIT = re.compile(r"^(take_\d+_g\d+) (a\d) (\S+)\s*: legs mean\s+([\d.]+) p99\s+([\d.]+) flips\s+([\d.]+)% \| waist mean\s+([\d.]+) p99\s+([\d.]+) "
@@ -73,9 +73,9 @@ out = {
     "protocol": {"rollouts_per_pair": 6, "noise": "1 clean rollout + 5 with Gaussian action noise std 0.05 (seeds 1-5)",
                  "success": "survived to the end (no termination), bottle within 5 cm of the goal (xy) and within 20 deg of upright",
                  "median_bottle_to_goal_cm": "median over the survived rollouts of that pair",
-                 "simulator": "Isaac Lab + Newton, evaluate_multi.py; scoring results/success_eval.py"},
+                 "simulator": "Isaac Lab + Newton, evaluate_multi.py; scoring eval/success_eval.py"},
     "tests": tests,
-    "jitter_52k": {"description": "joint acceleration statistics, clean rollouts vs the reference (results/jitter.py)", "rows": jit},
+    "jitter_52k": {"description": "joint acceleration statistics, clean rollouts vs the reference (eval/jitter.py)", "rows": jit},
     "source_files": ["results/eval52_rescored.txt", "results/eval_s3_62000_far.txt", "results/eval_mt_60000.txt", "results/eval52_setdown.txt"],
 }
 json.dump(out, open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "eval_all.json"), "w"), indent=1)

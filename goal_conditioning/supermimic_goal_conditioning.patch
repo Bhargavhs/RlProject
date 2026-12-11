@@ -1,0 +1,439 @@
+From af2bd185c65d606d67da4152c955fdf26de951ec Mon Sep 17 00:00:00 2001
+From: Bhargavhs <25320423+Bhargavhs@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 00:36:36 -0800
+Subject: [PATCH] Goal-conditioned handover: scanned bottle, start/goal pairs,
+ set-down arms, multi-take
+
+Simulation and rewards
+- Scanned olive-bottle collision hull (SM_OBJ_HULL) with a profile-aware surface
+  distance, and a textured scan for renders (SM_OBJ_VISUAL).
+- Grip-height reward (SM_W_GRIPZ) against the cap grasp.
+- Configurable action-rate weight (SM_W_ARATE).
+- Final goal position in the policy's goal input (SM_GOAL_FINAL); older
+  checkpoints are zero-padded on load (pad_goal_state).
+- Task-goal clips carry the demo object path (box_pos_demo, policy inputs and
+  hand relations), approach weights (rel_weight) and a goal phase.
+- Task-goal reward terms: SM_TASK_ARM, SM_TASK_WRIST, SM_W_GOALOBJ.
+
+Data tools
+- make_goal_variants: start/goal pairs, with --no_ik, --setdown_ik (holding arm
+  shifted to the goal after the handover only), --start_clear and --grid; lift
+  measured from the grasp; refuses takes without a hand-to-hand handover.
+- smooth_variants, add_goal_phase.
+- Multi-take: align_table (moves whole takes into one table frame) and
+  snap_static_sizes (one size per table box).
+- preroll_takes (unused), bottle_hull, bottle_visual.
+
+Evaluation
+- Seeded action noise for repeated rollouts (SM_EVAL_NOISE, SM_EVAL_SEED).
+- Collider dump (SM_EVAL_COLLIDERS).
+- success_eval (success rate, survival, distance to goal), goal_reach,
+  goal_swap and goal_probe, jitter, grip_height.
+- Check-in driver: separate eval set (EVAL_REF, EVAL_TAKES), start/goal tape in
+  renders (TAPE), and the number of environments (NUM_ENVS).
+---
+ supermimic/evaluate_multi.py |  8 +++-
+ supermimic/mdp.py            | 79 ++++++++++++++++++++++++++++++++----
+ supermimic/motion.py         | 22 +++++++++-
+ supermimic/multi.py          | 16 ++++++++
+ supermimic/multi_env.py      | 50 +++++++++++++++++++++++
+ supermimic/train_multi.py    |  5 ++-
+ 6 files changed, 166 insertions(+), 14 deletions(-)
+
+diff --git a/supermimic/evaluate_multi.py b/supermimic/evaluate_multi.py
+index dc9906c..0a3b7d3 100644
+--- a/supermimic/evaluate_multi.py
++++ b/supermimic/evaluate_multi.py
+@@ -60,7 +60,7 @@ import torch
+ import supermimic.networks as networks
+ from supermimic.kinematics import G1Kinematics
+ from supermimic.mdp import MAX_STEP_REWARD, MDP
+-from supermimic.multi import ACT_BIAS, BODY_RESID, FINGER_RESID, flatten_state, MultiMDP, MultiMotion, MultiPolicy, joint
++from supermimic.multi import pad_goal_state, ACT_BIAS, BODY_RESID, FINGER_RESID, flatten_state, MultiMDP, MultiMotion, MultiPolicy, joint
+ from supermimic.multi_env import MultiTrackingSim, make_sim
+ from supermimic.robot import default_q_full
+ from supermimic.rotations import mat_to_quat
+@@ -87,7 +87,7 @@ def evaluate(env, ck, record=None):
+     networks.AMP_DTYPE = torch.bfloat16 if a_.get("amp", "none") == "bf16" else None
+     assert bool(a_.get("object_desc", False)) == OD, "checkpoint and run args.json disagree on --object_desc"
+     pi = MultiPolicy(m.goal_frame_dim * K, hist=Hh, obj_desc=OD).to(dev)
+-    pi.load_state_dict(ck["pi"])
++    pi.load_state_dict(pad_goal_state(ck["pi"], pi, K, m.goal_frame_dim))
+     pi.eval()
+     ids = torch.arange(C, device=dev)
+     env.done_eval[:] = False
+@@ -97,6 +97,8 @@ def evaluate(env, ck, record=None):
+     ret, steps = torch.zeros(C, device=dev), torch.zeros(C, device=dev)
+     box_err = torch.zeros(C, device=dev)
+     box_final = torch.full((C,), float("nan"), device=dev)
++    EVAL_NOISE = float(os.environ.get("SM_EVAL_NOISE", "0"))
++    EVAL_GEN = torch.Generator(device=env.device if hasattr(env, "device") else "cuda").manual_seed(int(os.environ.get("SM_EVAL_SEED", "0")))
+     hist = None
+     keys = ("root_p", "root_quat", "q", "box_p", "box_quat", "f", "alive")
+     traj = [{k: [] for k in keys} for _ in range(NA)]
+@@ -105,6 +107,8 @@ def evaluate(env, ck, record=None):
+         o = mdp.obs(S, env.a_prev, env.xi, env.f)
+         hist = o.unsqueeze(1).repeat(1, Hh, 1) if hist is None else torch.cat((hist[:, 1:], o.unsqueeze(1)), 1)
+         a = joint(pi(hist, mdp.goal(env.f, K)), NA)
++        if EVAL_NOISE > 0:  # SM_EVAL_NOISE / SM_EVAL_SEED (2026-12-07): repeated rollouts of the deterministic policy under small
++            a = a + EVAL_NOISE * torch.randn(a.shape, device=a.device, generator=EVAL_GEN)  # action noise (robustness, success rates)
+         # SM_EVAL_ACT (diagnosis, 2026-12-06): "ref" = no policy, PD targets on the next reference frame (body) and the
+         # reference finger closure; "fingers" = the policy's body actions, its finger outputs zeroed (reference closure)
+         EVAL_ACT = os.environ.get("SM_EVAL_ACT", "")
+diff --git a/supermimic/mdp.py b/supermimic/mdp.py
+index 9f2a2b2..cf73056 100644
+--- a/supermimic/mdp.py
++++ b/supermimic/mdp.py
+@@ -116,6 +116,19 @@ SQUEEZE = float(os.environ.get("SM_SQUEEZE", "0.0"))
+ # H's fingers ended under the bottle's base (the recorded grip is 2.5 cm from the bottom). Translation only: a cylinder's spin is
+ # free, and a rotated target would make the wrist chase the object's orientation error too.
+ OBJ_REL_HANDS = os.environ.get("SM_OBJ_REL_HANDS", "0") == "1"
++# SM_W_GRIPZ (2026-12-06): reward the holding hand's grip HEIGHT along the object axis matching the reference's (std
++# SM_GRIPZ_STD m). With the scanned bottle the policy drifted from the recorded side grip to a grasp over the cap.
++# SM_TASK_ARM / SM_W_GOALOBJ (2026-12-07, task-goal run): with demo-only references the receiver ignored the goal: an 8 cm
++# move to the goal gained ~0.47 on the 10 cm-wide object term but cost about as much through the demo elbow target and the
++# arm gate. TASK_ARM shifts the holding / approaching hand's elbow target by the planned object offset; W_GOALOBJ adds a
++# 3 cm-wide object term.
++TASK_ARM = os.environ.get("SM_TASK_ARM", "0") == "1"
++# SM_TASK_WRIST (2026-12-07, v4): v3 still set the bottle down on the demo spot whatever the goal (goal-swap probe: all four
++# goals ended within 2 cm of each other); the holding wrist tracked the SIMULATED object, so carrying it anywhere was neutral.
++TASK_WRIST = os.environ.get("SM_TASK_WRIST", "0") == "1"
++W_GOALOBJ, GOALOBJ_STD = float(os.environ.get("SM_W_GOALOBJ", "0")), float(os.environ.get("SM_GOALOBJ_STD", "0.03"))
++ELBOW_IDS = (9, 12)  # left / right elbow links in TRACKED_BODIES (ARM_IDS = elbow, wrist per side)
++W_GRIPZ, GRIPZ_STD = float(os.environ.get("SM_W_GRIPZ", "0")), float(os.environ.get("SM_GRIPZ_STD", "0.03"))
+ WRIST_IDS = (10, 13)  # left/right wrist-yaw links in TRACKED_BODIES (hand_weight order L, R)
+ # feet (2026-11-17, table carry v1: H dragged its feet, ankle lifted < 2 cm all take; the ankles are 2 of 14 bodies in a 0.3 m
+ # position term, so lifting them earned ~nothing). SM_W_FOOT: extra tracking term exp(-e / SM_FOOT_STD^2) on the two ankles
+@@ -144,7 +157,7 @@ class RewardCfg:
+     body_angvel_std: float = 3.14
+     root_pos_std: float = float(os.environ.get("SM_ROOT_POS_STD", "0.3"))  # m; v4 (global obs) tightens it
+     root_ori_std: float = 0.4
+-    w_action_rate: float = -0.1
++    w_action_rate: float = float(os.environ.get("SM_W_ARATE", "-0.1"))  # SM_W_ARATE (2026-12-07): stronger smoothing (jitter)
+     w_joint_limit: float = -2.0
+     soft_limit_factor: float = 0.9
+     term_height: float = 0.25
+@@ -226,13 +239,40 @@ def box_features(S, wrists) -> torch.Tensor:
+ BOX_FEAT_DIM = 3 + 6 + 3 + 3 + 1 + 6 if HAS_BOX else 0
+ 
+ 
++# SM_OBJ_HULL (2026-12-06): the cylinder object's radius varies with height like the scanned bottle (tools/bottle_hull.py
++# prof_z / prof_r: radius / max radius at height z / half height). Distances use r(z), so a hand over the narrow neck no
++# longer scores as on the bottle (run wm_insp_t06_bottlemesh_v1 drifted to a cap grasp between 22k and 24k).
++_PROF = None
++if os.environ.get("SM_OBJ_HULL") and os.environ.get("SM_OBJ_PROFILE", "1") == "1":
++    import numpy as _np
++
++    _h = _np.load(os.environ["SM_OBJ_HULL"])
++    if "prof_z" in _h.files:
++        _PROF = (torch.tensor(_h["prof_z"], dtype=torch.float32), torch.tensor(_h["prof_r"], dtype=torch.float32))
++
++
++def _prof_radius(zn: torch.Tensor):
++    """Relative radius r(z)/r_max and its slope d(r/r_max)/d(z/hh) at normalized heights zn (clamped to [-1, 1])."""
++    pz, pr = (t.to(zn.device) for t in _PROF)
++    z = zn.clamp(-1.0, 1.0)
++    i = torch.bucketize(z.contiguous(), pz).clamp(1, len(pz) - 1)
++    z0, z1, r0, r1 = pz[i - 1], pz[i], pr[i - 1], pr[i]
++    t = ((z - z0) / (z1 - z0).clamp(min=1e-6)).clamp(0, 1)
++    return r0 + t * (r1 - r0), (r1 - r0) / (z1 - z0).clamp(min=1e-6)
++
++
+ def object_surface_dist(x, bp, bR, m, f) -> torch.Tensor:
+     """Signed distance (B, K) of points x (B, K, 3) to the object surface (box or z-axis cylinder of the frame's take)."""
+     xl = (bR.transpose(-1, -2).unsqueeze(-3) @ (x - bp.unsqueeze(-2)).unsqueeze(-1)).squeeze(-1)
+     he = m.obj_half[f].unsqueeze(-2)  # (B, 1, 3): box half-extents, or (r, r, half height)
+     qb = xl.abs() - he
+     d_box = torch.linalg.vector_norm(qb.clamp(min=0), dim=-1) + qb.amax(-1).clamp(max=0)
+-    dr = torch.linalg.vector_norm(xl[..., :2], dim=-1) - he[..., 0]
++    if _PROF is not None:  # revolved profile: radial gap to r(z), projected on the wall normal (slope correction)
++        rel, slope = _prof_radius(xl[..., 2] / he[..., 2])
++        cosw = torch.rsqrt(1 + (slope * he[..., 0] / he[..., 2]) ** 2)
++        dr = (torch.linalg.vector_norm(xl[..., :2], dim=-1) - he[..., 0] * rel) * cosw
++    else:
++        dr = torch.linalg.vector_norm(xl[..., :2], dim=-1) - he[..., 0]
+     dz = xl[..., 2].abs() - he[..., 2]
+     qc = torch.stack((dr, dz), -1)
+     d_cyl = torch.linalg.vector_norm(qc.clamp(min=0), dim=-1) + qc.amax(-1).clamp(max=0)
+@@ -246,7 +286,8 @@ def object_closest_point(x, bp, bR, he, cyl) -> torch.Tensor:
+     hb = he.unsqueeze(-2)
+     c_box = torch.maximum(torch.minimum(xl, hb), -hb)
+     rho = torch.linalg.vector_norm(xl[..., :2], dim=-1, keepdim=True).clamp(min=1e-6)
+-    xy = xl[..., :2] * torch.clamp(hb[..., :1] / rho, max=1.0)
++    rad = hb[..., :1] * _prof_radius(xl[..., 2:3] / hb[..., 2:3])[0] if _PROF is not None else hb[..., :1]
++    xy = xl[..., :2] * torch.clamp(rad / rho, max=1.0)
+     c_cyl = torch.cat((xy, torch.maximum(torch.minimum(xl[..., 2:3], hb[..., 2:3]), -hb[..., 2:3])), -1)
+     c = torch.where(cyl.view(*cyl.shape, 1, 1), c_cyl, c_box)
+     return bp.unsqueeze(-2) + (bR.unsqueeze(-3) @ c.unsqueeze(-1)).squeeze(-1)
+@@ -295,7 +336,7 @@ class MDP:
+             Pw, Rw = self.kin.wrist_poses(m.root_p[fv], m.root_R[fv], m.q[fv])
+             tips = self.kin.finger_tips(Pw, Rw, m.q[fv][..., 29:])  # (F, 2, NUM_TIPS, 3)
+             bR = m.box_R[fv][:, None, None]
+-            xl = (bR.transpose(-1, -2) @ (tips - m.box_p[fv][:, None, None]).unsqueeze(-1)).squeeze(-1)
++            xl = (bR.transpose(-1, -2) @ (tips - m.box_p_demo[fv][:, None, None]).unsqueeze(-1)).squeeze(-1)
+             ax = (xl.abs() - m.obj_half[fv][:, None, None]).argmax(-1)
+             n = torch.nn.functional.one_hot(ax, 3).float() * torch.sign(xl).gather(-1, ax.unsqueeze(-1))
+             out.append(n)
+@@ -318,7 +359,7 @@ class MDP:
+         if GLOBAL_OBS:
+             parts.append((Rt @ (self.motion.root_p[f] - p).unsqueeze(-1)).squeeze(-1))
+             if HAS_BOX:
+-                parts.append((Rt @ (self.motion.box_p[f] - p).unsqueeze(-1)).squeeze(-1))
++                parts.append((Rt @ (self.motion.box_p_demo[f] - p).unsqueeze(-1)).squeeze(-1))
+         return torch.cat(parts, -1)
+ 
+     def add_noise(self, o: torch.Tensor) -> torch.Tensor:
+@@ -336,11 +377,22 @@ class MDP:
+         anchor = torch.cat((p[..., :2], rp[..., 2:3]), -1)
+         ref_bp = anchor.unsqueeze(-2) + ((dR.unsqueeze(-3) @ (m.body_p[f] - rp.unsqueeze(-2)).unsqueeze(-1)).squeeze(-1))
+         ref_bR = dR.unsqueeze(-3) @ m.body_R[f]
++        if TASK_ARM:  # task-goal clips: the elbow targets of a hand that holds / approaches the object follow the planned
++            # object path's offset from the demo (rewards only; the policy inputs stay the demo's)
++            off = (dR @ (m.box_p[f] - m.box_p_demo[f]).unsqueeze(-1)).squeeze(-1)  # (B, 3)
++            rw = m.rel_weight[f].clamp(0, 1)  # (B, 2) L, R
++            ref_bp = ref_bp.clone()
++            for h, ib in enumerate(ELBOW_IDS):
++                ref_bp[..., ib, :] = ref_bp[..., ib, :] + rw[..., h : h + 1] * off
+         e_body = ((ref_bp - bp) ** 2).sum(-1)  # (B, n_bodies)
+         if DEX and OBJ_REL_HANDS:
+-            hw_ = m.hand_weight[f].clamp(0, 1)  # (B, 2)
++            hw_ = m.rel_weight[f].clamp(0, 1)  # (B, 2) hold weight (+ approach / retreat ramps in task-goal clips)
+             wi = list(WRIST_IDS)
+-            ref_obj = m.body_p[f][..., wi, :] - m.box_p[f].unsqueeze(-2) + S[6].unsqueeze(-2)  # (B, 2, 3)
++            anchor_obj = S[6]
++            if TASK_WRIST:  # task-goal clips, from the handover on: the holding wrist follows the PLANNED object path to the
++                # goal (a direct tracking pull; following the simulated object made carrying it anywhere reward-neutral)
++                anchor_obj = torch.where(m.goal_phase[f].unsqueeze(-1), m.box_p[f], S[6])
++            ref_obj = m.body_p[f][..., wi, :] - m.box_p_demo[f].unsqueeze(-2) + anchor_obj.unsqueeze(-2)  # (B, 2, 3)
+             e_obj = ((ref_obj - bp[..., wi, :]) ** 2).sum(-1)
+             e_body = e_body.clone()
+             e_body[..., wi] = (1 - hw_) * e_body[..., wi] + hw_ * e_obj
+@@ -383,13 +435,15 @@ class MDP:
+         if DEX:
+             # object terms 1 + 1 (orientation weight raised from 0.5: run contact2 tipped the bottle over in H's hand)
+             r_obj = torch.exp(-e_bp / c.box_pos_std**2) + torch.exp(-e_bo / c.box_ori_std**2)
++            if W_GOALOBJ > 0:  # tight object-position term (task goals: the last few cm to the goal)
++                r_obj = r_obj + W_GOALOBJ * torch.exp(-e_bp / GOALOBJ_STD**2)
+             r_hand, r_grasp, hterms = self.hand_reward(S, f, a)
+             # InterMimic E_d: each tracked body's vector to its nearest object-surface point vs the reference's, weighted
+             # toward the bodies the reference has close to the object (world frame: the cylinder's spin doesn't matter)
+             cyl = m.obj_axis_sym[f]
+             he = m.obj_half[f]
+             d_sim = object_closest_point(bp, S[6], S[7], he, cyl) - bp
+-            d_ref = object_closest_point(m.body_p[f], m.box_p[f], m.box_R[f], he, cyl) - m.body_p[f]
++            d_ref = object_closest_point(m.body_p[f], m.box_p_demo[f], m.box_R[f], he, cyl) - m.body_p[f]
+             w = 1.0 / ((d_ref**2).sum(-1) + 0.1**2)
+             w = w / w.sum(-1, keepdim=True)
+             e_int = (w * ((d_sim - d_ref) ** 2).sum(-1)).sum(-1)
+@@ -400,6 +454,15 @@ class MDP:
+             gate = 0.5 + 0.5 * torch.exp(-e_arm / c.arm_gate_std**2)
+             r_track = r_track + gate * (r_obj + W_HAND * r_hand + W_GRASP * r_grasp) + W_INT * r_int
+             hterms = {**hterms, "e_int": e_int, "e_arm": e_arm, "gate": gate}
++            if W_GRIPZ > 0:  # holding hands: palm grasp point's height along the object axis = the reference grip's
++                Pw, Rw = self.kin.wrist_poses(p, R, q)
++                Pr, Rr_ = self.kin.wrist_poses(m.root_p[f], m.root_R[f], m.q[f])
++                z_sim = ((grasp_points(Pw, Rw) - S[6].unsqueeze(-2)) * S[7][..., :, 2].unsqueeze(-2)).sum(-1)  # (B, 2)
++                z_ref = ((grasp_points(Pr, Rr_) - m.box_p_demo[f].unsqueeze(-2)) * m.box_R[f][..., :, 2].unsqueeze(-2)).sum(-1)
++                hw_ = m.hand_weight[f].clamp(0, 1)
++                e_gz = (hw_ * (z_sim - z_ref) ** 2).sum(-1) / hw_.sum(-1).clamp(min=1e-6)
++                r_track = r_track + W_GRIPZ * (hw_.amax(-1) > 0.05).float() * torch.exp(-e_gz / GRIPZ_STD**2)
++                hterms["e_grip_z"] = e_gz
+         r_rate = ((a - a_prev) ** 2).sum(-1)
+         if DEX and W_FRATE > 0:  # holding hands' finger actions only
+             hw_ = m.hand_weight[f].clamp(0, 1)
+diff --git a/supermimic/motion.py b/supermimic/motion.py
+index 022bd44..a644ac8 100644
+--- a/supermimic/motion.py
++++ b/supermimic/motion.py
+@@ -17,6 +17,10 @@ CONTROL_DT = 0.02
+ BIN_FRAMES = 50  # 1 s bins for return-based reset sampling
+ 
+ 
++# SM_GOAL_FINAL (2026-12-06, goal-conditioned handover): every goal frame also carries the clip's final object position
++# (the set-down goal) relative to the current reference root, so the policy sees the goal from the start, not 0.2 s ahead.
++GOAL_FINAL = os.environ.get("SM_GOAL_FINAL", "0") == "1"
++
+ def load_csv_clip(f: str, src_fps: float = 30.0) -> dict:
+     """LAFAN1 G1 retarget CSV (30 fps: root pos, root quat xyzw, 29 joints) resampled to 50 Hz."""
+     raw = torch.tensor(np.loadtxt(f, delimiter=","), dtype=torch.float32)
+@@ -69,6 +73,11 @@ def load_npz_clip(f: str) -> dict:
+         n = clip["p"].shape[0]
+         clip["static_boxes"] = t("static_boxes").reshape(-1, 10) if "static_boxes" in d.files else torch.zeros(0, 10)
+         clip["box_rest"] = torch.tensor(d["box_rest"], dtype=torch.bool) if "box_rest" in d.files else torch.zeros(n, dtype=torch.bool)
++        # task-goal clips (tools/make_goal_variants.py --no_ik, 2026-12-07): box_pos_w is the start -> goal path the rewards use,
++        # box_pos_demo the demo's own path (policy inputs, hand-to-object relations); absent: the same path
++        clip["box_p_demo"] = t("box_pos_demo") if "box_pos_demo" in d.files else clip["box_p"]
++        # frames from which the policy's goal frames show the PLANNED object path (start -> goal) instead of the demo's
++        clip["goal_phase"] = torch.tensor(d["goal_phase"], dtype=torch.bool) if "goal_phase" in d.files else torch.zeros(n, dtype=torch.bool)
+     n = clip["p"].shape[0]
+     # dexterous hands: actuated Inspire finger targets (N, 12) and per-hand confidence (N, 2); per-hand contact weight (N, 2)
+     if "hand_q" in d.files:
+@@ -76,6 +85,8 @@ def load_npz_clip(f: str) -> dict:
+         if DEX:  # an Inspire (12) reference must not be fed to Dex3 (14) silently, nor the reverse
+             assert clip["hand_q"].shape[-1] == NUM_HJ, f"{f}: hand_q has {clip['hand_q'].shape[-1]} finger joints, SM_HAND expects {NUM_HJ}"
+     clip["hand_weight"] = t("hand_weight") if "hand_weight" in d.files else torch.zeros(n, 2)
++    # hand weight with approach / retreat ramps for object-relative wrist targets (absent: hand_weight)
++    clip["rel_weight"] = t("rel_weight") if "rel_weight" in d.files else clip["hand_weight"]
+     # grasp-specific closing default on holds (multi.finger_bias): per actuated finger joint, rad past the reference closure
+     # (12,) or per frame (N, 12); absent: the global SM_FINGER_MARGIN on the flexion joints
+     if "hold_close" in d.files:
+@@ -99,6 +110,7 @@ class MotionLib:
+             js = [torch.cat((c["j"], c["hand_q"] if "hand_q" in c else pre.expand(c["j"].shape[0], -1)), -1) for c in clips]
+             self.hand_conf = torch.cat([c["hand_conf"] if "hand_q" in c else torch.zeros(c["j"].shape[0], 2) for c in clips]).to(device)
+         self.hand_weight = torch.cat([c.get("hand_weight", torch.zeros(c["j"].shape[0], 2)) for c in clips]).to(device)
++        self.rel_weight = torch.cat([c.get("rel_weight", c.get("hand_weight", torch.zeros(c["j"].shape[0], 2))) for c in clips]).to(device)
+         # per-frame closing margins (N_frames, 12); NaN where a clip has none (finger_bias then uses SM_FINGER_MARGIN)
+         self.hold_close = (torch.cat([c["hold_close"] if "hold_close" in c else torch.full((c["j"].shape[0], NUM_HJ), float("nan")) for c in clips]).to(device)
+                            if any("hold_close" in c for c in clips) else None)
+@@ -127,6 +139,8 @@ class MotionLib:
+         if self.has_box:
+             # box reference (world): positions, rotations, finite-difference velocities, grasp frame per clip
+             self.box_p = cat([c["box_p"] for c in clips])
++            self.box_p_demo = cat([c.get("box_p_demo", c["box_p"]) for c in clips])
++            self.goal_phase = cat([c.get("goal_phase", torch.zeros(c["box_p"].shape[0], dtype=torch.bool)) for c in clips])
+             self.box_R = cat([quat_to_mat(c["box_quat"]) for c in clips])
+             bv, bw = [], []
+             for c in clips:
+@@ -215,15 +229,19 @@ class MotionLib:
+         parts = [dp, rot, v, w, self.q[fut], qd * 0.1]
+         if self.has_box:
+             # box reference relative to the current reference root heading frame (state-independent)
+-            parts += [(Ht @ (self.box_p[fut] - self.root_p[f].unsqueeze(1)).unsqueeze(-1)).squeeze(-1), mat_to_6d(Ht @ self.box_R[fut])]
++            bfut = torch.where(self.goal_phase[fut].unsqueeze(-1), self.box_p[fut], self.box_p_demo[fut])
++            parts += [(Ht @ (bfut - self.root_p[f].unsqueeze(1)).unsqueeze(-1)).squeeze(-1), mat_to_6d(Ht @ self.box_R[fut])]
+         if DEX:  # per-hand confidence of the finger targets
+             parts.append(self.hand_conf[fut])
++        if GOAL_FINAL and self.has_box:  # the clip's final object position (set-down goal) in the current reference heading frame
++            fin = self.box_p[self.clip_end[self.clip_id[f]]]
++            parts.append((Ht @ (fin - self.root_p[f]).unsqueeze(1).unsqueeze(-1)).squeeze(-1).expand(-1, K, -1))
+         feats = torch.cat(parts, -1)  # (B,K,73[+9]) (DEX: 15 + 2*41 [+9] + 2)
+         return feats.reshape(f.shape[0], -1)
+ 
+     @property
+     def goal_frame_dim(self) -> int:
+-        return 15 + 2 * self.q.shape[-1] + (9 if self.has_box else 0) + (2 if DEX else 0)
++        return 15 + 2 * self.q.shape[-1] + (9 if self.has_box else 0) + (2 if DEX else 0) + (3 if GOAL_FINAL and self.has_box else 0)
+ 
+     def ref_state(self, f: torch.Tensor):
+         return self.root_p[f], self.root_R[f], self.root_v[f], self.root_w[f], self.q[f], self.qd[f]
+diff --git a/supermimic/multi.py b/supermimic/multi.py
+index 3af6a05..badc48c 100644
+--- a/supermimic/multi.py
++++ b/supermimic/multi.py
+@@ -431,6 +431,22 @@ class MultiMDP:
+         return torch.cat(parts, -1)
+ 
+ 
++def pad_goal_state(sd: dict, pi, K: int, d1: int) -> dict:
++    """Policy state dict whose goal frames had d0 < d1 dims (SM_GOAL_FINAL added inputs): each frame's new inputs get zero
++    weights (normalizer mean 0 / var 1), so the loaded policy acts exactly as before."""
++    if sd["goal_norm.mean"].shape[0] == pi.goal_norm.mean.shape[0]:
++        return sd
++    sd = dict(sd)
++    d0 = sd["goal_norm.mean"].shape[0] // K
++    assert d0 * K == sd["goal_norm.mean"].shape[0] and d1 > d0 and d1 * K == pi.goal_norm.mean.shape[0], (sd["goal_norm.mean"].shape, K, d1)
++    cols = torch.cat([torch.arange(k * d1, k * d1 + d0) for k in range(K)])
++    w = sd["enc.0.weight"]; w1 = w.new_zeros(w.shape[0], d1 * K); w1[:, cols] = w; sd["enc.0.weight"] = w1  # noqa: E702
++    mu = sd["goal_norm.mean"].new_zeros(d1 * K); mu[cols] = sd["goal_norm.mean"]; sd["goal_norm.mean"] = mu  # noqa: E702
++    va = sd["goal_norm.var"].new_ones(d1 * K); va[cols] = sd["goal_norm.var"]; sd["goal_norm.var"] = va  # noqa: E702
++    print(f"[load] goal frame {d0} -> {d1} dims: new policy inputs zero-initialized", flush=True)
++    return sd
++
++
+ def critic_in_dim(goal_dim: int, obj_desc: bool = False) -> int:
+     return 3 * (INV_DIM + CRITIC_EXTRA) + goal_dim + 2 * PARTNER_FEAT + 1 + (OBJ_DESC_DIM if obj_desc else 0)
+ 
+diff --git a/supermimic/multi_env.py b/supermimic/multi_env.py
+index 4307f6b..f2fad65 100644
+--- a/supermimic/multi_env.py
++++ b/supermimic/multi_env.py
+@@ -98,6 +98,52 @@ def table_usd(obj: dict) -> str:
+     return path
+ 
+ 
++# SM_OBJ_HULL (2026-12-06): npz {verts, faces, radius, half_height} of a convex hull in the cylinder's object frame (origin at
++# mid-height, z = axis); the cylinder object is spawned with this collision shape. Its radius / height must match the reference.
++OBJ_HULL = os.environ.get("SM_OBJ_HULL", "")
++
++
++def hull_usd(obj: dict) -> str:
++    """One rigid body with the hull mesh as a convex collider, written once per (hull, mass, friction)."""
++    import hashlib
++
++    import numpy as np
++    from pxr import Gf, UsdGeom, UsdPhysics, UsdShade, Usd, Vt
++
++    h = np.load(OBJ_HULL)
++    r, hh = float(obj["half_extents"][0]), float(obj["half_extents"][2])
++    assert abs(float(h["radius"]) - r) < 2e-3 and abs(float(h["half_height"]) - hh) < 2e-3, \
++        f"hull {OBJ_HULL} (r {float(h['radius']):.4f}, hh {float(h['half_height']):.4f}) does not match the reference cylinder (r {r:.4f}, hh {hh:.4f})"
++    mu = OBJ_MU if DEX else 0.8
++    key = hashlib.md5(repr((OBJ_HULL, h["verts"].tobytes(), obj["mass"], mu)).encode()).hexdigest()[:10]
++    path = os.path.join(DATA_DIR, "cache", f"hull_{key}.usda")
++    if os.path.exists(path):
++        return path
++    os.makedirs(os.path.dirname(path), exist_ok=True)
++    tmp = path + f".{os.getpid()}.usda"
++    stage = Usd.Stage.CreateNew(tmp)
++    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
++    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
++    root = UsdGeom.Xform.Define(stage, "/Bottle")
++    stage.SetDefaultPrim(root.GetPrim())
++    UsdPhysics.RigidBodyAPI.Apply(root.GetPrim())
++    UsdPhysics.MassAPI.Apply(root.GetPrim()).CreateMassAttr(float(obj["mass"]))
++    mat = UsdShade.Material.Define(stage, "/Bottle/PhysicsMaterial")
++    pm = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
++    pm.CreateStaticFrictionAttr(mu), pm.CreateDynamicFrictionAttr(mu), pm.CreateRestitutionAttr(0.0)
++    mesh = UsdGeom.Mesh.Define(stage, "/Bottle/hull")
++    mesh.CreatePointsAttr(Vt.Vec3fArray([Gf.Vec3f(*map(float, v)) for v in h["verts"]]))
++    mesh.CreateFaceVertexCountsAttr(Vt.IntArray([3] * len(h["faces"])))
++    mesh.CreateFaceVertexIndicesAttr(Vt.IntArray([int(i) for i in h["faces"].reshape(-1)]))
++    mesh.CreateDisplayColorAttr([Gf.Vec3f(0.35, 0.45, 0.15)])
++    UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
++    UsdPhysics.MeshCollisionAPI.Apply(mesh.GetPrim()).CreateApproximationAttr(UsdPhysics.Tokens.convexHull)
++    UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(mat, UsdShade.Tokens.weakerThanDescendants, "physics")
++    stage.GetRootLayer().Save()
++    os.replace(tmp, path)
++    return path
++
++
+ def object_cfg(obj: dict, pos):
+     if obj["type"] == "box":
+         return box_cfg(obj["half_extents"], obj["mass"], pos=pos)
+@@ -113,6 +159,10 @@ def object_cfg(obj: dict, pos):
+ 
+     r, hh = float(obj["half_extents"][0]), float(obj["half_extents"][2])
+     b = BOX_CFG.spawn
++    if OBJ_HULL:  # scanned shape (tools/bottle_hull.py) instead of the cylinder; rewards keep the cylinder's axis symmetry
++        return RigidObjectCfg(prim_path="{ENV_REGEX_NS}/Box", spawn=sim_utils.UsdFileCfg(usd_path=hull_usd(obj), rigid_props=b.rigid_props,
++                              mass_props=sim_utils.MassPropertiesCfg(mass=float(obj["mass"])), collision_props=b.collision_props),
++                              init_state=RigidObjectCfg.InitialStateCfg(pos=pos))  # fmt: skip
+     spawn = sim_utils.CylinderCfg(radius=r, height=2 * hh, axis="Z", rigid_props=b.rigid_props,
+                                   mass_props=sim_utils.MassPropertiesCfg(mass=float(obj["mass"])), collision_props=b.collision_props,
+                                   physics_material=sim_utils.RigidBodyMaterialCfg(static_friction=OBJ_MU, dynamic_friction=OBJ_MU, friction_combine_mode="max")
+diff --git a/supermimic/train_multi.py b/supermimic/train_multi.py
+index 5a13615..eb7e0c8 100644
+--- a/supermimic/train_multi.py
++++ b/supermimic/train_multi.py
+@@ -86,7 +86,7 @@ import torch.nn as nn
+ 
+ from supermimic.dimensions import NS, NUM_AGENTS
+ from supermimic.buffer import ReplayBuffer
+-from supermimic.multi import (ACT_BIAS, FINGER_RESID, MultiCritic, MultiMDP, MultiMotion, MultiPolicy, MultiWorldModel, critic_in_dim, err_floor, joint,
++from supermimic.multi import (pad_goal_state, ACT_BIAS, FINGER_RESID, MultiCritic, MultiMDP, MultiMotion, MultiPolicy, MultiWorldModel, critic_in_dim, err_floor, joint,
+                               normalize_xi_multi, obs_dim, unflatten_state)  # fmt: skip
+ from supermimic.multi_env import MultiTrackingSim, make_sim
+ from supermimic.kinematics import G1Kinematics
+@@ -132,7 +132,8 @@ start_it, wall_offset, sim_steps = 0, 0.0, 0
+ PI_HOLD_UNTIL, CUR_IT = 0, [0]
+ if args.resume:
+     ck = torch.load(args.resume, map_location="cpu")  # CPU, then dropped: a GPU copy kept for the whole run OOMs the 24 GB card on resume
+-    wm.load_state_dict(ck["wm"]), pi.load_state_dict(ck["pi"])
++    sd = pad_goal_state(ck["pi"], pi, K, motion.goal_frame_dim)
++    wm.load_state_dict(ck["wm"]), pi.load_state_dict(sd)
+     # a periodic ckpt_*.pt holds only wm + pi (no critic / optimizers): then the critic and Adam states start fresh and the
+     # policy is held for --pi_hold iterations while the critic catches up (2026-12-06, resuming wm_insp_3takes_v1 at 18k)
+     if "critic" in ck:
+-- 
+2.43.0
+
